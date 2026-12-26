@@ -400,7 +400,8 @@
         racine.requestAnimationFrame(image);
       }
       function suivre(e) {
-        main = [e.clientX, e.clientY - (e.pointerType === 'touch' ? 76 : 0)];
+        var demi = 125 * Math.min(1, Math.max(0.62, racine.innerWidth / 900));   // la monture reste entière dans l'écran
+        main = [Math.min(racine.innerWidth - demi, Math.max(demi, e.clientX)), Math.max(70, e.clientY - (e.pointerType === 'touch' ? 76 : 0))];
         bouge = performance.now();
       }
       function clavier(e) { if (e.key === 'Escape') poserLunettes(); }
@@ -435,6 +436,11 @@
       cadre.style.removeProperty('--prise');
       if (ballon) ballon.tomber();
     }
+    // Au téléphone le dessin dépasse l'écran (rail qui glisse) : pendant qu'il vient, la vue glisse de sa gauche vers son
+    // milieu, ce qui montre qu'il se parcourt du doigt. Un toucher arrête ce mouvement.
+    var rail = cadre.parentNode && cadre.parentNode.classList.contains('bureau-rail') ? cadre.parentNode : null, railLibre = true;
+    function course() { return rail ? Math.max(0, rail.scrollWidth - rail.clientWidth) : 0; }
+    if (rail) rail.addEventListener('pointerdown', function () { railLibre = false; });
     function venir() {
       var debut = null;
       cadre.classList.remove('attend');
@@ -446,6 +452,7 @@
         // Départ franc, fin lente : l'encre s'étend vite puis finit de prendre.
         var v = 1 - Math.pow(1 - k, 1.6);
         cadre.style.setProperty('--prise', v.toFixed(4));
+        if (railLibre && course() > 1) rail.scrollLeft = course() * 0.52 * (k * k * (3 - 2 * k));
         if (k < 1) racine.requestAnimationFrame(pas); else fin();
       }
       racine.requestAnimationFrame(pas);
@@ -463,6 +470,7 @@
     }
     if (reduit || !racine.IntersectionObserver || !racine.requestAnimationFrame) {
       cadre.classList.add('pris');
+      if (course() > 1) rail.scrollLeft = course() * 0.52;
     } else {
       cadre.classList.add('attend');
       var veille = new IntersectionObserver(function (entrees) {

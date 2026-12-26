@@ -17,9 +17,13 @@
     VITE: [1.2, 2.4],    // vitesse de défilement, en hauteurs d'écran par seconde : au-dessus de la première l'ouverture se hâte, au-dessus de la seconde elle est immédiate
     ARRIVEE: 700,        // à l'arrivée, un sujet déjà dans la zone s'ouvre une fois le nom et le fil posés
     LISSAGE: 90,         // constante de temps du lissage de la vitesse
-    VISITE: 30 * 60 * 1000 // au-delà, un nouveau chargement est un retour
+    VISITE: 30 * 60 * 1000, // au-delà, un nouveau chargement est un retour
+    PENCHE: 15,          // inclinaison du téléphone, en degrés, qui porte la lumière presque à son plus grand écart
+    SUIT: 8,             // raideur de la lumière qui suit la main, en radians par seconde (amortissement critique)
+    REPOS: 5000          // tenu sans bouger, le téléphone fait de sa nouvelle pose le repos : constante de temps
   };
   var CLE = 'tempo:lecture:v3';
+  var INCLINAISON_IPHONE = true;   // false : sur iPhone, l'accord du capteur d'inclinaison n'est jamais demandé
 
   /* Jeu de textes : celui du HTML par défaut ; un autre, chargé par ?texte=nom, le remplace avant tout calcul. */
   var cadre = document.getElementById('page');
@@ -321,6 +325,7 @@
     var hate = Math.min(1, Math.max(0, (rythme.vitesse / rythme.H - R.VITE[0]) / (R.VITE[1] - R.VITE[0])));
     o.duree = Math.min(R.DUREE[1], Math.max(R.DUREE[0], 620 + 1.15 * o.total)) * (1 - 0.5 * hate);
     o.t0 = t;
+    o.passage = true;
     // L'encre de chaque ligne prend quand le texte qui se déroule la découvre.
     var cumul = 0;
     o.blocs.forEach(function (bloc, k) {
@@ -410,6 +415,7 @@
 
     derouler(t);
     passer(t, H, y);
+    eclairer(dt);
 
     if (Tempo.fil) Tempo.fil.image(t, dt);
     if (mesure) mesurer(dt);
@@ -512,6 +518,77 @@
       calque.appendChild(toile);
     });
     document.body.appendChild(calque);
+  }
+
+  /* ---------- La main qui tient le téléphone. Quand il penche, la lumière bouge comme sur une feuille que l'on penche :
+     de jour les ombres du feuillage glissent et tournent, d'autant plus que leur plan est loin du papier ; de nuit la lumière
+     de la lampe se déplace sur le nom et sur la photo. Le script publie deux nombres de -1 à 1 (--ix, --iy), la feuille de
+     style en fait des déplacements. Une pose tenue devient le repos. Android : le capteur se lit sans demande. iPhone :
+     le capteur ne livre rien sans l'accord du système, demandé au premier geste sur la lampe du haut ; refusé, rien ne
+     change, et le refus est gardé. Ordinateur, mouvement réduit : rien. ---------- */
+
+  var main = { a: 0, b: 0, a0: 0, b0: 0, recu: false, cx: 0, cy: 0, x: 0, y: 0, vx: 0, vy: 0, ecoute: false, demandes: 0, cibles: [] };
+  function pencher(e) {
+    if (typeof e.beta !== 'number' || typeof e.gamma !== 'number') return;
+    // Dans le repère de l'écran : a, le bord droit descend ; b, le bord haut se lève vers le lecteur.
+    var angle = screen.orientation ? screen.orientation.angle : +window.orientation || 0;
+    angle = ((angle % 360) + 360) % 360;
+    var a = angle === 90 ? e.beta : angle === 270 ? -e.beta : angle === 180 ? -e.gamma : e.gamma;
+    var b = angle === 90 ? -e.gamma : angle === 270 ? e.gamma : angle === 180 ? -e.beta : e.beta;
+    if (!main.recu || angle !== main.angle) { main.a = main.a0 = a; main.b = main.b0 = b; main.recu = true; main.angle = angle; }
+    // Un saut du capteur (téléphone retourné, angle qui repasse par ses bornes) ne déplace pas la lumière.
+    if (Math.abs(a - main.a) > 30) main.a0 += a - main.a;
+    if (Math.abs(b - main.b) > 30) main.b0 += b - main.b;
+    main.a = a; main.b = b;
+  }
+  function eclairer(dt) {
+    if (!main.recu) return;
+    var repos = 1 - Math.exp(-dt / R.REPOS), h = Math.min(0.05, dt / 1000), w = R.SUIT, i, c;
+    main.a0 += (main.a - main.a0) * repos; main.b0 += (main.b - main.b0) * repos;
+    var cx = mouvementReduit.matches ? 0 : Math.tanh((main.a - main.a0) / R.PENCHE), cy = mouvementReduit.matches ? 0 : Math.tanh((main.b - main.b0) / R.PENCHE);
+    // Le tremblement de la main et le bruit du capteur ne font rien : près du repos la cible est le repos, ailleurs elle
+    // ne change que d'un cran franc.
+    if (Math.abs(cx) < 0.04) cx = 0;
+    if (Math.abs(cy) < 0.04) cy = 0;
+    if (Math.abs(cx - main.cx) > 0.012 || (cx === 0 && main.cx !== 0)) main.cx = cx;
+    if (Math.abs(cy - main.cy) > 0.012 || (cy === 0 && main.cy !== 0)) main.cy = cy;
+    main.vx += (w * w * (main.cx - main.x) - 2 * w * main.vx) * h; main.x += main.vx * h;
+    main.vy += (w * w * (main.cy - main.y) - 2 * w * main.vy) * h; main.y += main.vy * h;
+    if (main.cx === 0 && Math.abs(main.x) < 0.002 && Math.abs(main.vx) < 0.01) main.x = main.vx = 0;
+    if (main.cy === 0 && Math.abs(main.y) < 0.002 && Math.abs(main.vy) < 0.01) main.y = main.vy = 0;
+    for (i = 0; i < main.cibles.length; i++) {
+      c = main.cibles[i];
+      if (Math.abs(c.x - main.x) < 0.0015 && Math.abs(c.y - main.y) < 0.0015 && !((main.x === 0 && c.x !== 0) || (main.y === 0 && c.y !== 0))) continue;
+      if (c.visible && !c.visible()) continue;
+      c.x = main.x; c.y = main.y;
+      c.el.style.setProperty('--ix', (c.sens * main.x).toFixed(4)); c.el.style.setProperty('--iy', main.y.toFixed(4));
+    }
+  }
+  function suivreLaMain(lampe) {
+    var E = window.DeviceOrientationEvent, scene = document.querySelector('.ouverture'), calque = document.querySelector('.ombres');
+    if (!E || mouvementReduit.matches || !(navigator.maxTouchPoints > 0 || 'ontouchstart' in window)) return;
+    // Le calque des ombres est retourné le soir : son axe horizontal l'est aussi. La scène du haut ne compte qu'à l'écran.
+    if (calque) main.cibles.push({ el: calque, sens: calque.classList.contains('soir') ? -1 : 1, x: 0, y: 0 });
+    if (scene) main.cibles.push({ el: scene, sens: 1, x: 0, y: 0, visible: function () { return scene.getBoundingClientRect().bottom > -0.4 * window.innerHeight; } });
+    main.ecoute = true;
+    window.addEventListener('deviceorientation', pencher);
+    // Là où le capteur ne livre rien sans l'accord du système (iPhone), l'accord se demande dans un geste, une seule fois :
+    // un toucher de la lampe, ou la tirette lâchée. Un défilement parti de la lampe n'est pas un geste sur elle.
+    var refus = null;
+    try { refus = localStorage.getItem('tempo:incline'); } catch (e) {}
+    if (typeof E.requestPermission !== 'function' || !INCLINAISON_IPHONE || !lampe || refus === 'non') return;
+    function demander(e) {
+      if (e.type === 'touchend' && !(e.target && e.target.closest && e.target.closest('.lampe-i-tirette'))) return;
+      lampe.removeEventListener('touchend', demander); lampe.removeEventListener('click', demander);
+      if (main.recu) return;
+      main.demandes++;
+      try {
+        E.requestPermission().then(function (reponse) {
+          if (reponse !== 'granted') try { localStorage.setItem('tempo:incline', 'non'); } catch (e) {}
+        }, function () {});
+      } catch (e) {}
+    }
+    lampe.addEventListener('touchend', demander); lampe.addEventListener('click', demander);
   }
 
   /* ---------- Jour et nuit. Le choix est gardé dans le navigateur. Tant que la lampe n'est pas montée, il se fait
@@ -636,7 +713,9 @@
     toutDecouper();
     poserGrain();
     poserOmbres();
-    if (!monterLampe()) poserInterrupteur();
+    var lampe = monterLampe();
+    if (!lampe) poserInterrupteur();
+    suivreLaMain(lampe ? document.querySelector('h1 .i') : null);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(toutDecouper);
     veillerSurLaPolice();
     if (Tempo.nuit()) demanderPhotoDeNuit();
@@ -659,6 +738,7 @@
     return {
       sujets: sujets.map(function (s) { return { id: s.id, d: s.d, av: +s.av.toFixed(4), duree: Math.round(s.duree || 0) }; }),
       contact: suite.d, vitesse: Math.round(rythme.vitesse), retour: !!Tempo.retour, zone: R.ZONE, yeux: R.YEUX,
+      main: { x: +main.x.toFixed(4), y: +main.y.toFixed(4), ecoute: main.ecoute, recu: main.recu, demandes: main.demandes },
       fil: Tempo.fil ? Tempo.fil.etat() : null
     };
   };

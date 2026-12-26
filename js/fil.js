@@ -212,7 +212,8 @@
         }
         c.bx.push(bx); c.by.push(by);
       }
-      var o = { e: tr.e, c: c, m: tr.m === undefined ? -1 : tr.m, t0: 0, t1: 0, rang: n, bande: 0 };
+      var o = { e: tr.e, c: c, m: tr.m === undefined ? -1 : tr.m, t0: 0, t1: 0, rang: n, bande: 0, bas: 0 };
+      for (i = 0; i < c.n; i++) if (c.y[i] > o.bas) o.bas = c.y[i];
       if (tr.e === 1) { if (tr.x) cq.sortie = o; else cq.fil = o; return; }
       var milieu = 0;
       for (i = 0; i < c.n; i++) milieu += c.y[i];
@@ -456,6 +457,24 @@
     return TOTAL;
   }
 
+  // Sans colonne droite, le croquis est sous le paragraphe, souvent sous le bord de l'écran quand le sujet s'ouvre. Celui
+  // d'un sujet ouvert au passage se trace sous les yeux : la plume ne trace que ce qui est entré dans l'écran, à l'allure
+  // d'une main, jamais en avance sur le texte. Passé au-dessus de l'écran ou arrivé en bas de page, il est fini.
+  var VUE = 0.93, MAIN = 1100;   // part de la hauteur d'écran où la plume s'arrête ; durée la plus courte d'un croquis, en ms
+  function sousLesYeux(i, a, dt) {
+    var gf = geo.figures[i], fg = figures[i], cq = CROQUIS[fg.nom], y = window.scrollY, part = 1;
+    if (!gf.ok || !cq || gf.oy + gf.h < y) return a;
+    if (y < geo.total - geo.H - 2) {
+      var limite = y + VUE * geo.H;
+      for (var n = 0; n < cq.suite.length && part === 1; n++) {
+        var tr = cq.suite[n], c = tr.c;
+        if (gf.oy + gf.S * tr.bas <= limite) continue;
+        for (var k = 0; k < c.n; k++) if (gf.oy + gf.S * c.y[k] > limite) { part = tr.t0 + (tr.t1 - tr.t0) * c.l[k] / c.len; break; }
+      }
+    }
+    return Math.max(fg.a, Math.min(a, part, fg.a + dt / MAIN));
+  }
+
   function avancer(t, dt) {
     var reduit = T.reduit.matches, i, fg, gf;
     var hate = 1 + 1.6 * Math.min(1, rythme.vitesse / (0.6 * geo.H));   // la plume accélère quand le lecteur fait défiler
@@ -463,6 +482,7 @@
     for (i = 0; i < N; i++) {
       fg = figures[i];
       var a = sujets[i].d === 1 ? 0 : reduit ? 1 : sujets[i].av;
+      if (a > fg.a && !geo.colonne && sujets[i].passage) a = sousLesYeux(i, a, dt);
       if (a !== fg.a) { fg.a = a; aRendre = true; sale = true; }
       if (a >= 1 && !fg.vie) fg.vie = t;   // le croquis est fini : sa pièce mobile se met à bouger
     }
@@ -542,7 +562,47 @@
 
   /* ---------- Rendu ---------- */
 
+  /* ---------- Le pouce. Sans colonne droite, le fil descend au bord droit de l'écran, là où passe le pouce. Un doigt posé
+     près de lui le tire à lui, sur une courte longueur ; relâché, le fil vibre un instant et reprend sa place. Seul le
+     rendu est déplacé : le chemin du fil, l'avance de la pointe et le défilement ne changent pas. ---------- */
+
+  // Distances en px : portée du doigt, demi-longueur de fil déplacée, plus grand écart, largeur où le fil répond autour de
+  // sa gouttière. Ressort : [fréquence en Hz, amortissement], doigt posé puis doigt levé.
+  var POUCE = { PORTEE: 96, LONGUEUR: 54, ECART: 13, LARGEUR: 72, TENU: [3.4, 0.7], LIBRE: [5, 0.2] };
+  var pouce = { tenu: false, x: 0, y: 0, q: 0, v: 0, yc: 0, rendu: 0, plie: false };
+  function toucher(e) {
+    var d = e.touches && e.touches[0];
+    if (!d || T.reduit.matches) { pouce.tenu = false; return; }
+    pouce.tenu = true; pouce.x = d.clientX; pouce.y = d.clientY + window.scrollY;
+  }
+  ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (type) { window.addEventListener(type, toucher, { passive: true }); });
+  function animerPouce(dt) {
+    if (!geo || geo.colonne) { pouce.q = pouce.v = 0; return false; }
+    var cible = 0;
+    if (pouce.tenu) {
+      var dx = pouce.x - geo.xs;
+      cible = POUCE.ECART * Math.tanh(0.5 * dx / POUCE.ECART) * Math.exp(-dx * dx / (POUCE.PORTEE * POUCE.PORTEE));
+      if (Math.abs(cible) < 0.5) cible = 0;   // au-delà de la portée, le fil ne sent rien
+      // Le fil encore en mouvement glisse jusqu'au doigt ; au repos, il est pris là où le doigt se pose.
+      if (Math.abs(cible) > 0.03) pouce.yc = Math.abs(pouce.q) < 0.5 ? pouce.y : pouce.yc + (pouce.y - pouce.yc) * (1 - Math.exp(-dt / 70));
+    }
+    if (cible === 0 && pouce.q === 0 && pouce.v === 0) return false;
+    var r = pouce.tenu ? POUCE.TENU : POUCE.LIBRE, w = 2 * Math.PI * r[0], reste = Math.min(0.05, dt / 1000);
+    while (reste > 1e-5) {
+      var h = Math.min(0.006, reste);
+      pouce.v += (w * w * (cible - pouce.q) - 2 * r[1] * w * pouce.v) * h; pouce.q += pouce.v * h; reste -= h;
+    }
+    if (Math.abs(cible) < 0.03 && Math.abs(pouce.q) < 0.04 && Math.abs(pouce.v) < 1.5) pouce.q = pouce.v = 0;
+    if (Math.abs(pouce.q - pouce.rendu) < 0.02 && pouce.q !== 0) return false;
+    pouce.rendu = pouce.q;
+    return true;
+  }
+
   function pousser(x, y, uu, v, demi, kk) {
+    if (pouce.plie) {
+      var dy = (y - pouce.yc) / POUCE.LONGUEUR;
+      if (dy > -3 && dy < 3) { var pres = 1 - Math.min(1, Math.abs(x - geo.xs) / POUCE.LARGEUR); x += pouce.q * Math.exp(-dy * dy) * pres * pres * (3 - 2 * pres); }
+    }
     if (nDonnees + 6 > donnees.length) { var plus = new Float32Array(donnees.length * 2); plus.set(donnees); donnees = plus; }
     donnees[nDonnees++] = x; donnees[nDonnees++] = y; donnees[nDonnees++] = uu; donnees[nDonnees++] = v; donnees[nDonnees++] = demi; donnees[nDonnees++] = kk;
   }
@@ -737,6 +797,7 @@
         var part = Math.min(1, (fg.a - tr.t0) / (tr.t1 - tr.t0));
         if (tracerTrait(tr.c, S, gf.ox, gf.oy, part * tr.c.len, ep, variante, B, fg.ressorts && tr.m >= 0 ? mouvement(cq.mobiles[tr.m], fg.ressorts[tr.m]) : null, yMin, bas) && part < 1) plume = [bout[0], bout[1]];
       }
+      fg.plume = plume ? plume[1] : null;
       if (plume && plume[1] < bas) disque(plume[0], plume[1], ep * 0.5 + 0.9, 1);   // la plume : un point d'encre là où elle trace
     }
   }
@@ -902,9 +963,11 @@
     toile.style.transform = 'translate3d(0,' + hautToile + 'px,0)';
     nDonnees = 0;
     var yMin = hautToile - 30, yMax = hautToile + hauteurToile + 30;
+    pouce.plie = pouce.q !== 0 && !geo.colonne;
     if (ancien) tracerLigne({ geoTrajets: geo.anciens, trajets: ancien.trajets, figures: ancien.figures }, ancien.pos, yMin, yMax, false);
     var nAncien = nDonnees;
     tracerLigne({ geoTrajets: geo.trajets, trajets: trajets, figures: figures }, pos, yMin, yMax, true);
+    pouce.plie = false;
     tracerCroquis(yMin, yMax);
     tracerListes(t, yMin, yMax);
     tracerSignature(t, yMin, yMax);
@@ -937,6 +1000,7 @@
       if (T.mouvement) tMouvement = t;
       var ouvre = t - tMouvement < 200;
       var bouge = animerCroquis(t, dt);
+      if (animerPouce(dt)) aRendre = true;
       if (ouvre || aRendre || y !== yRendu || tension > 0 || !geo || t - tDepart < 2500) eveil = t + 2600;
       if (t > eveil) {
         // Rien ne bouge dans la page : aucune lecture de mise en page. Seuls les croquis vivent (tremblement, pièce mobile).
@@ -958,7 +1022,7 @@
       };
     },
     etat: function () {
-      return { pos: +pos.toFixed(3), total: TOTAL, colonne: geo ? geo.colonne : null, tension: +tension.toFixed(3), sommets: nDonnees / 6, figures: figures.map(function (fg) { return +fg.a.toFixed(4); }), tailles: geo ? geo.figures.map(function (gf) { return gf.ok ? [+gf.S.toFixed(1), +gf.SF.toFixed(1)] : null; }) : [], finis: figures.map(function (fg) { return fg.vie ? 1 : 0; }), noms: figures.map(function (fg) { return fg.nom; }), croquis: Object.keys(CROQUIS).length, droits: figures.map(function (fg) { return fg.droit ? 1 : 0; }), mobiles: figures.map(function (fg) { return fg.ressorts ? fg.ressorts.map(function (r) { return +r.u.toFixed(3); }) : null; }), depart: geo ? [Math.round(geo.nom[0]), Math.round(geo.nom[1])] : null, signature: signature.donnees ? +signature.av.toFixed(2) : null, boites: geo ? geo.boites.map(function (b, i) { var gf = geo.figures[i]; return gf.ok ? [Math.round(gf.ox), Math.round(gf.oy), Math.round(gf.S), Math.round(gf.h)] : [Math.round(b.x), Math.round(b.y), Math.round(b.l), Math.round(b.h)]; }) : [], xs: geo ? Math.round(geo.xs) : 0, ancien: !!ancien };
+      return { pos: +pos.toFixed(3), total: TOTAL, colonne: geo ? geo.colonne : null, tension: +tension.toFixed(3), sommets: nDonnees / 6, figures: figures.map(function (fg) { return +fg.a.toFixed(4); }), tailles: geo ? geo.figures.map(function (gf) { return gf.ok ? [+gf.S.toFixed(1), +gf.SF.toFixed(1)] : null; }) : [], finis: figures.map(function (fg) { return fg.vie ? 1 : 0; }), noms: figures.map(function (fg) { return fg.nom; }), croquis: Object.keys(CROQUIS).length, droits: figures.map(function (fg) { return fg.droit ? 1 : 0; }), mobiles: figures.map(function (fg) { return fg.ressorts ? fg.ressorts.map(function (r) { return +r.u.toFixed(3); }) : null; }), depart: geo ? [Math.round(geo.nom[0]), Math.round(geo.nom[1])] : null, signature: signature.donnees ? +signature.av.toFixed(2) : null, boites: geo ? geo.boites.map(function (b, i) { var gf = geo.figures[i]; return gf.ok ? [Math.round(gf.ox), Math.round(gf.oy), Math.round(gf.S), Math.round(gf.h)] : [Math.round(b.x), Math.round(b.y), Math.round(b.l), Math.round(b.h)]; }) : [], xs: geo ? Math.round(geo.xs) : 0, ancien: !!ancien, plumes: figures.map(function (fg) { return typeof fg.plume === 'number' ? Math.round(fg.plume) : null; }), pouce: { q: +pouce.q.toFixed(2), y: Math.round(pouce.yc), tenu: pouce.tenu } };
     }
   };
 })();
