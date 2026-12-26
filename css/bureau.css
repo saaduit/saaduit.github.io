@@ -186,13 +186,12 @@ html:not(.js) .bureau-lampe { display: none; }
 }
 
 /* La fenêtre : de jour, un coup de vent (les ombres de la page bougent, des feuilles traversent la pièce) ; de nuit, une
-   étoile filante. Le casque : une mélodie, que le bord du bureau dessine. */
+   étoile filante. Le casque : un verset récité, comme à la radio, que le bord du bureau dessine. */
 .bureau-encre .feuille { fill: var(--encre, currentColor); stroke: var(--encre, currentColor); stroke-width: 1; stroke-linecap: round; opacity: 0; transform-box: fill-box; transform-origin: center; }
 .bureau-encre .filante { fill: none; stroke: var(--fil, currentColor); stroke-width: 2.8; stroke-linecap: round; stroke-dasharray: .4 1.6; opacity: 0; }
 .bureau-encre .filante-tete { fill: var(--fil, currentColor); opacity: 0; }
 .bureau-encre .onde-son { fill: none; stroke: var(--fil, currentColor); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity .5s ease; }
 .bureau-encre .onde-son.sonne { opacity: 1; transition-duration: .15s; }
-.bureau-encre .pouls circle { fill: none; stroke: var(--fil, currentColor); stroke-width: 2.4; transform-box: fill-box; transform-origin: center; opacity: 0; }
 
 /* Les lunettes : prises au bureau, elles suivent le pointeur ; la page est floue, sauf à travers les verres. Le voile couvre
    l'écran ; son masque est percé de deux disques (--vx1, --vx2, --vy, --vr, posés par le script). */
