@@ -154,7 +154,10 @@ a:focus-visible { outline: 2px solid var(--fil); outline-offset: 4px; }
 
 /* Ombres du jour : calque fixe, sans interaction, fondu en multiplication sur toute la page. Trois plans d'un feuillage
    hors champ ; le plus lointain est le plus flou. Chacun se balance très lentement autour du coin d'où vient la lumière.
-   Le soir, la lumière vient de l'autre côté : le calque est retourné. La nuit, il s'éteint. */
+   Le soir, la lumière vient de l'autre côté : le calque est retourné. La nuit, il s'éteint.
+   Au téléphone, la lumière suit la main : --ix et --iy (de -1 à 1, posés par js/tempo.js) disent de combien l'écran penche,
+   bord droit vers le bas et bord haut vers le lecteur. L'ombre glisse du côté qui descend et tourne autour du coin d'où
+   vient la lumière ; le plan le plus loin du papier se déplace le plus. */
 .ombres {
   position: fixed;
   z-index: 5;
@@ -174,11 +177,13 @@ a:focus-visible { outline: 2px solid var(--fil); outline-offset: 4px; }
   height: 112vmax;
   transform-origin: 0 0;
   animation: feuillage var(--periode) ease-in-out infinite alternate;
-  will-change: transform;
+  translate: calc(var(--ix, 0) * var(--glisse)) calc(var(--iy, 0) * var(--glisse));
+  rotate: calc((var(--iy, 0) - var(--ix, 0)) * var(--tourne));
+  will-change: transform, translate, rotate;
 }
-.ombres canvas:nth-child(1) { --periode: 19s; --ecart: .8deg; filter: blur(20px); }
-.ombres canvas:nth-child(2) { --periode: 14s; --ecart: -1.1deg; filter: blur(9px); animation-delay: -6s; }
-.ombres canvas:nth-child(3) { --periode: 11s; --ecart: 1.5deg; filter: blur(3px); animation-delay: -3s; }
+.ombres canvas:nth-child(1) { --periode: 19s; --ecart: .8deg; --glisse: 34px; --tourne: 1.7deg; filter: blur(20px); }
+.ombres canvas:nth-child(2) { --periode: 14s; --ecart: -1.1deg; --glisse: 20px; --tourne: 1.1deg; filter: blur(9px); animation-delay: -6s; }
+.ombres canvas:nth-child(3) { --periode: 11s; --ecart: 1.5deg; --glisse: 10px; --tourne: .6deg; filter: blur(3px); animation-delay: -3s; }
 @keyframes feuillage {
   from { transform: rotate(calc(var(--pente, 0deg) - var(--ecart))) scale(var(--etire, 1), 1); }
   to { transform: rotate(calc(var(--pente, 0deg) + var(--ecart))) scale(var(--etire, 1), 1); }
@@ -279,7 +284,7 @@ h1 {
   pointer-events: none;
   opacity: calc(.22 * (1 - var(--lampe-force, 0)));
   filter: blur(.016em);
-  transform: translate(calc(var(--dx, .04) * 1em), calc(var(--dy, .03) * 1em));
+  transform: translate(calc(var(--dx, .04) * 1em + var(--ix, 0) * .03em), calc(var(--dy, .03) * 1em + var(--iy, 0) * .03em));
 }
 .ombre-lampe i { position: absolute; background: #161C2A; }
 .ombre-lampe i:nth-child(1) { left: calc(var(--sx) - .057em); top: calc(var(--sy) - .5em); width: .114em; height: .5em; }
@@ -298,7 +303,7 @@ h1 {
   pointer-events: none;
   opacity: var(--lampe-force, 0);
   --p: var(--lampe-portee, 200px);
-  background: radial-gradient(circle at calc(var(--lampe-x, 50%) + var(--marge)) var(--lampe-y, 20%),
+  background: radial-gradient(circle at calc(var(--lampe-x, 50%) + var(--marge) + var(--ix, 0) * var(--p) * .45) calc(var(--lampe-y, 20%) + var(--iy, 0) * var(--p) * .45),
     rgba(255, 205, 140, .085) 0,
     rgba(255, 205, 140, .077) calc(var(--p) * .35),
     rgba(255, 205, 140, .060) calc(var(--p) * .7),
@@ -319,7 +324,7 @@ h1 {
   z-index: -1;
   color: rgba(0, 0, 0, .62);
   transform-origin: var(--lampe-x, 100%) var(--lampe-y, 0);
-  transform: scale(1.024);
+  transform: translate(calc(var(--ix, 0) * .028em), calc(var(--iy, 0) * .028em)) scale(1.024);
   filter: blur(.011em);
   opacity: 0;
   transition: opacity .12s ease;
@@ -340,7 +345,7 @@ html.nuit.avec-lampe h1::before { opacity: var(--lampe-force, 0); transition: op
   left: 0;
   top: 0;
   color: transparent;
-  background: radial-gradient(circle at var(--lampe-x, 100%) var(--lampe-y, 0),
+  background: radial-gradient(circle at calc(var(--lampe-x, 100%) + var(--ix, 0) * var(--p) * .6) calc(var(--lampe-y, 0%) + var(--iy, 0) * var(--p) * .6),
     var(--pres) 0,
     color-mix(in srgb, var(--pres) 89%, var(--loin)) calc(var(--p) * .35),
     color-mix(in srgb, var(--pres) 67%, var(--loin)) calc(var(--p) * .7),
@@ -358,10 +363,13 @@ html.nuit.avec-lampe h1::before { opacity: var(--lampe-force, 0); transition: op
   user-select: none;
 }
 html.nuit.avec-lampe h1::after { opacity: var(--lampe-force, 0); }
-/* La photo de nuit reçoit la lumière de la lampe, qui faiblit avec la distance. */
+/* La photo de nuit reçoit la lumière de la lampe, qui faiblit avec la distance. Quand le téléphone penche, la lumière
+   se déplace avec lui sur le papier, sur le nom et sur la photo. */
 .avec-lampe .p-nuit {
-  -webkit-mask-image: radial-gradient(circle at var(--lx, 0%) var(--ly, 0%), #000 0, #000 calc(var(--lp, 200px) * 1.7), rgba(0, 0, 0, .5) calc(var(--lp, 200px) * 5));
-  mask-image: radial-gradient(circle at var(--lx, 0%) var(--ly, 0%), #000 0, #000 calc(var(--lp, 200px) * 1.7), rgba(0, 0, 0, .5) calc(var(--lp, 200px) * 5));
+  --mx: calc(var(--lx, 0%) + var(--ix, 0) * var(--lp, 200px) * 1.2);
+  --my: calc(var(--ly, 0%) + var(--iy, 0) * var(--lp, 200px) * 1.2);
+  -webkit-mask-image: radial-gradient(circle at var(--mx) var(--my), #000 0, #000 calc(var(--lp, 200px) * 1.7), rgba(0, 0, 0, .5) calc(var(--lp, 200px) * 5));
+  mask-image: radial-gradient(circle at var(--mx) var(--my), #000 0, #000 calc(var(--lp, 200px) * 1.7), rgba(0, 0, 0, .5) calc(var(--lp, 200px) * 5));
 }
 
 /* Sans la lampe, le mode se change au clavier : un bouton posé sur le « i », hors d'atteinte du pointeur. */
@@ -486,6 +494,11 @@ html:not(.avec-fil) .detail ul.dates li::before { left: calc(var(--periode) + va
   /* Sa hauteur : celle du croquis à la largeur de la colonne (--rapport, posé par fil.js), dans la limite de --h-figure. */
   .place { --l-croquis: min(520px, calc(100vw - var(--marge) - var(--marge-d) - 4px)); }
   .place .pli-fond::before { content: ""; display: block; height: calc(min(var(--h-figure), var(--l-croquis) * var(--rapport, .7)) + 26px); }
+  /* Elle vient entre le paragraphe et le détail : le croquis entre plus tôt dans l'écran, à côté du texte qu'il dessine. */
+  .js.avec-fil .sujet { display: flex; flex-direction: column; }
+  .js.avec-fil .sujet > * { flex: none; }
+  .js.avec-fil .sujet > .place { order: 1; }
+  .js.avec-fil .sujet > .detail { order: 2; }
 }
 
 /* L'encre qui prend : chaque ligne arrive pâle, puis vient à son noir. */
@@ -562,7 +575,7 @@ html:not(.avec-fil) .detail ul.dates li::before { left: calc(var(--periode) + va
   .js .ligne { transition: none; }
   .arrive .l, .js h1, .js .fonction, .js .regle, .js .portrait img, .js .sujet:not([data-d="1"]) .point::after { animation: none; }
   html, body, .portrait img { transition: none; }
-  .ombres canvas { animation: none; transform: rotate(var(--pente, 0deg)) scale(var(--etire, 1), 1); }
+  .ombres canvas { animation: none; transform: rotate(var(--pente, 0deg)) scale(var(--etire, 1), 1); translate: none; rotate: none; }
   .point, .ombres, .avec-lampe h1::before, html.nuit.avec-lampe h1::before { transition: none; }
 }
 
