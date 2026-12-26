@@ -1,6 +1,6 @@
 /* Le bureau au lavis du bas de page (css/bureau.css). Ce script fait quatre choses :
    - des objets du dessin répondent : le ballon (jongles), les lunettes (la page floue sauf à travers les verres), la
-     fenêtre (coup de vent ou étoile filante), le casque (mélodie), le paperboard (on y dessine), le café (vapeur) ;
+     fenêtre (coup de vent ou étoile filante), le casque (un verset, comme à la radio), le paperboard (on y dessine), le café (vapeur) ;
    - la lampe du bureau bascule la page entre jour et nuit, par la fonction que la page lui donne ;
    - au survol ou au focus de la lampe, sa lumière point (de jour) ou faiblit (de nuit), jusqu'au clic ;
    - le dessin vient une seule fois, quand le lecteur arrive en bas.
@@ -278,65 +278,83 @@
       });
     })(objet('fenetre'));
 
-    // Le casque : une courte mélodie, jamais la même (gamme à cinq notes, pas voisins, fin sur la tonique). Le son joué
-    // se lit sur le bord du bureau, qui vibre comme un oscilloscope ; chaque note bat sur l'écouteur. Un second clic l'arrête.
+    // Le casque : il fait entendre la fin du verset 20:114, « wa qul rabbi zidni 'ilma » (audio/zidni-ilma.mp3, préparé par
+    // outils/verset.sh), comme sur un vieux poste de radio : on cherche la station dans le souffle, la voix vient, bande
+    // étroite et légèrement saturée, puis le poste se tait. Le son joué se lit sur le bord du bureau, qui vibre comme un
+    // oscilloscope. La récitation elle-même n'est ni coupée ni déformée dans son débit. Un second clic l'arrête.
     (function (casque) {
       if (!casque) return;
-      var prise = casque.querySelector('.prise'), onde = casque.querySelector('.onde-son'), pouls = casque.querySelector('.pouls');
-      var GAMME = [293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.25, 739.99, 880], PAS = [-2, -1, -1, 1, 1, 2];
-      var X0 = 575, X1 = 1235, Y = 682, POINTS = 110, jeu = null;
-      function note(c, sortie, f, t, long) {
-        var o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), g2 = c.createGain(), fin = t + 1.0 + 0.3 * long;
-        o.type = 'sine'; o2.type = 'triangle';
-        o.frequency.value = f; o2.frequency.value = f * 2;
-        g2.gain.value = 0.16;
-        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, fin);
-        o.connect(g); o2.connect(g2); g2.connect(g); g.connect(sortie);
-        o.start(t); o2.start(t); o.stop(fin + 0.05); o2.stop(fin + 0.05);
+      var prise = casque.querySelector('.prise'), onde = casque.querySelector('.onde-son');
+      var X0 = 575, X1 = 1235, Y = 682, POINTS = 110, jeu = null, voix = null, attente = false;
+      function charger(c, suite) {
+        if (voix) return suite(voix);
+        if (attente || !racine.fetch) return;
+        attente = true;
+        var adresse = (doc.querySelector('script[src*="js/bureau.js"]') || {}).src || '';
+        fetch(adresse.replace(/js\/bureau\.js.*$/, '') + 'audio/zidni-ilma.mp3')
+          .then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); })
+          .then(function (octets) { return new Promise(function (oui, non) { c.decodeAudioData(octets, oui, non); }); })
+          .then(function (tampon) { voix = tampon; attente = false; suite(voix); }, function () { attente = false; });
+      }
+      function souffle(c, duree) {
+        var tampon = c.createBuffer(1, Math.floor(c.sampleRate * duree), c.sampleRate), d = tampon.getChannelData(0), craque = 0;
+        for (var i = 0; i < d.length; i++) {
+          if (Math.random() < 0.0009) craque = hasard(-0.9, 0.9);      // de rares craquements
+          d[i] = (Math.random() * 2 - 1) * 0.5 + craque;
+          craque *= 0.86;
+        }
+        var source = c.createBufferSource();
+        source.buffer = tampon;
+        return source;
+      }
+      function saturer(c) {
+        var forme = c.createWaveShaper(), n = 512, courbe = new Float32Array(n);
+        for (var i = 0; i < n; i++) { var x = i / (n - 1) * 2 - 1; courbe[i] = Math.tanh(2.2 * x) / Math.tanh(2.2); }
+        forme.curve = courbe;
+        return forme;
       }
       function jouer() {
         var c = audio();
         if (!c) return;
-        var sortie = c.createGain(), filtre = c.createBiquadFilter(), echo = c.createDelay(), retour = c.createGain(), analyse = c.createAnalyser();
-        sortie.gain.value = 0.2;
-        filtre.type = 'lowpass'; filtre.frequency.value = 2600;
-        echo.delayTime.value = 0.31; retour.gain.value = 0.3;
-        analyse.fftSize = 1024;
-        sortie.connect(filtre); filtre.connect(analyse); filtre.connect(echo); echo.connect(retour); retour.connect(echo); retour.connect(analyse);
-        analyse.connect(c.destination);
-        var t = c.currentTime + 0.08, i = 3, N = 13, debuts = [];
-        for (var k = 0; k < N; k++) {
-          var long = k === N - 1 ? 3 : (k % 4 === 3 ? 2 : 1);
-          if (k === N - 1) i = i > 3 ? 5 : 0;
-          note(c, sortie, GAMME[i], t, long);
-          debuts.push(t);
-          t += 0.25 * long;
-          i = Math.max(0, Math.min(GAMME.length - 1, i + PAS[Math.floor(Math.random() * PAS.length)]));
-        }
-        jeu = { c: c, sortie: sortie, analyse: analyse, debuts: debuts, fin: t + 1.5, tampon: new Float32Array(analyse.fftSize), suivante: 0 };
-        onde.classList.add('sonne');
-        racine.requestAnimationFrame(dessiner);
-      }
-      function battre() {
-        var rond = doc.createElementNS(NS, 'circle');
-        rond.setAttribute('cx', '940'); rond.setAttribute('cy', '620'); rond.setAttribute('r', '15');
-        pouls.appendChild(rond);
-        if (!rond.animate) { pouls.removeChild(rond); return; }
-        rond.animate([{ transform: 'scale(1)', opacity: 0.9 }, { transform: 'scale(2.5)', opacity: 0 }], { duration: 520, easing: 'ease-out' })
-          .onfinish = function () { if (rond.parentNode) rond.parentNode.removeChild(rond); };
+        charger(c, function (tampon) {
+          if (jeu) return;
+          var t = c.currentTime + 0.05, CHERCHE = 0.85, duree = CHERCHE + tampon.duration + 0.7;
+          var sortie = c.createGain(), analyse = c.createAnalyser();
+          sortie.gain.value = 0.55;
+          analyse.fftSize = 1024;
+          sortie.connect(analyse); analyse.connect(c.destination);
+          // La voix : bande d'un petit haut-parleur, un peu de présence, une saturation douce.
+          var source = c.createBufferSource(), bas = c.createBiquadFilter(), haut = c.createBiquadFilter(), nez = c.createBiquadFilter(), gv = c.createGain();
+          source.buffer = tampon;
+          bas.type = 'highpass'; bas.frequency.value = 340; bas.Q.value = 0.7;
+          haut.type = 'lowpass'; haut.frequency.value = 3100; haut.Q.value = 0.8;
+          nez.type = 'peaking'; nez.frequency.value = 1500; nez.Q.value = 0.9; nez.gain.value = 5;
+          gv.gain.setValueAtTime(0.0001, t); gv.gain.setValueAtTime(0.0001, t + CHERCHE - 0.1); gv.gain.exponentialRampToValueAtTime(0.85, t + CHERCHE + 0.12);
+          source.connect(bas); bas.connect(haut); haut.connect(nez); nez.connect(saturer(c)).connect(gv); gv.connect(sortie);
+          source.start(t + CHERCHE);
+          // Le souffle du poste : fort pendant qu'on cherche la station (le filtre balaie la bande), bas sous la voix.
+          var bruit = souffle(c, duree), bande = c.createBiquadFilter(), gb = c.createGain();
+          bande.type = 'bandpass'; bande.Q.value = 1.1;
+          bande.frequency.setValueAtTime(700, t); bande.frequency.exponentialRampToValueAtTime(3600, t + CHERCHE * 0.55); bande.frequency.exponentialRampToValueAtTime(1700, t + CHERCHE);
+          gb.gain.setValueAtTime(0.0001, t); gb.gain.exponentialRampToValueAtTime(0.16, t + 0.12); gb.gain.setValueAtTime(0.16, t + CHERCHE - 0.1);
+          gb.gain.exponentialRampToValueAtTime(0.022, t + CHERCHE + 0.25); gb.gain.setValueAtTime(0.022, t + duree - 0.5); gb.gain.exponentialRampToValueAtTime(0.0001, t + duree);
+          bruit.connect(bande); bande.connect(gb); gb.connect(sortie);
+          bruit.start(t);
+          jeu = { c: c, sortie: sortie, analyse: analyse, sources: [source, bruit], fin: t + duree, tampon: new Float32Array(analyse.fftSize) };
+          onde.classList.add('sonne');
+          racine.requestAnimationFrame(dessiner);
+        });
       }
       function dessiner() {
         if (!jeu) return;
-        var maintenant = jeu.c.currentTime;
-        if (maintenant >= jeu.fin) { arreter(false); return; }
-        while (jeu.suivante < jeu.debuts.length && jeu.debuts[jeu.suivante] <= maintenant) { battre(); jeu.suivante++; }
+        if (jeu.c.currentTime >= jeu.fin) { arreter(false); return; }
         var s = jeu.tampon, d = '';
         jeu.analyse.getFloatTimeDomainData(s);
         var depart = 0;
         for (var z = 1; z < s.length / 2; z++) if (s[z - 1] < 0 && s[z] >= 0) { depart = z; break; }   // la trace part d'un passage par zéro
         for (var j = 0; j <= POINTS; j++) {
           var u = j / POINTS, v = s[depart + Math.floor(u * (s.length / 2 - 1))] || 0;
-          d += (j ? 'L' : 'M') + n1(X0 + (X1 - X0) * u) + ' ' + n1(Y - v * 210 * Math.sin(Math.PI * u));
+          d += (j ? 'L' : 'M') + n1(X0 + (X1 - X0) * u) + ' ' + n1(Y - Math.max(-1, Math.min(1, v * 2.6)) * 30 * Math.sin(Math.PI * u));
         }
         onde.setAttribute('d', d);
         racine.requestAnimationFrame(dessiner);
@@ -345,11 +363,16 @@
         if (!jeu) return;
         var j = jeu;
         jeu = null;
-        if (net) { j.sortie.gain.cancelScheduledValues(j.c.currentTime); j.sortie.gain.setTargetAtTime(0, j.c.currentTime, 0.05); }
+        if (net) { j.sortie.gain.cancelScheduledValues(j.c.currentTime); j.sortie.gain.setTargetAtTime(0, j.c.currentTime, 0.04); }
         onde.classList.remove('sonne');
-        racine.setTimeout(function () { try { j.analyse.disconnect(); } catch (e) {} if (!jeu) onde.setAttribute('d', ''); }, 700);
+        racine.setTimeout(function () {
+          j.sources.forEach(function (source) { try { source.stop(); } catch (e) {} });
+          try { j.analyse.disconnect(); } catch (e) {}
+          if (!jeu) onde.setAttribute('d', '');
+        }, 700);
       }
       prise.addEventListener('click', function () { if (jeu) arreter(true); else jouer(); });
+      casque.ecoute = function () { return { joue: !!jeu, charge: !!voix }; };
     })(objet('casque'));
 
     // Les lunettes : on les prend sur le bureau. Sans elles la page est floue ; elles suivent le pointeur et l'on voit net
