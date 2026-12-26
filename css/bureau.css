@@ -125,8 +125,8 @@ html.nuit .bureau.survol .bureau-voile { opacity: .34; }
 .bureau-lampe:focus-visible .tour { opacity: 1; }
 html:not(.js) .bureau-lampe { display: none; }
 
-/* ---------- Les objets qui répondent. Un calque dans le repère de la feuille ; seules les zones « prise » reçoivent le
-   pointeur. Le café fume : trois traits d'encre montent et se boivent. --i : rang du trait (0,22 s par rang). ---------- */
+/* ---------- Les objets qui répondent (js/bureau.js). Un calque dans le repère de la feuille ; seules les zones « prise »
+   reçoivent le pointeur. L'encre est celle du fil. ---------- */
 .bureau-encre { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .bureau-encre .prise { fill: transparent; pointer-events: all; cursor: pointer; }
 .bureau:not(.pris) .bureau-encre .prise { pointer-events: none; }
@@ -140,6 +140,8 @@ html:not(.js) .bureau-lampe { display: none; }
   stroke-dashoffset: 1;
   opacity: 0;
 }
+
+/* Le café fume : trois traits montent et se boivent. --i : rang du trait (0,22 s par rang). */
 @keyframes encre-trace { 0% { stroke-dashoffset: 1; opacity: 0; } 3% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
 @keyframes encre-boit { to { opacity: 0; } }
 @keyframes encre-monte { from { transform: translateY(6px); } to { transform: translateY(-16px); } }
@@ -150,8 +152,73 @@ html:not(.js) .bureau-lampe { display: none; }
     encre-boit 1.1s ease calc(var(--i, 0) * .22s + 1.3s) forwards;
 }
 
+/* Le ballon : détaché du dessin, même fondu que lui. Le script le déplace (--bx, --by, --br sur le cadre). Il tombe en
+   place quand le dessin a fini de venir ; un coup le fait monter, d'autres coups en l'air le gardent en vol, et chaque
+   touche est comptée d'un bâton d'encre sur le mur. */
+.bureau-ballon {
+  position: absolute;
+  left: 84.0965%;
+  top: 75.4529%;
+  width: 6.9307%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: center / 100% 100% no-repeat;
+  transform: translate(var(--bx, 0px), var(--by, 0px)) rotate(var(--br, 0deg));
+  pointer-events: none;
+  transition: opacity var(--d-lampe, 600ms) ease;
+}
+.bureau-ballon-jour { background-image: url(../img/ballon-jour.webp); mix-blend-mode: multiply; }
+.bureau-ballon-nuit { background-image: url(../img/ballon-nuit.webp); mix-blend-mode: screen; opacity: 0; }
+.nuit .bureau-ballon-jour { opacity: 0; }
+.nuit .bureau-ballon-nuit { opacity: 1; }
+.js .bureau-ballon-nuit { pointer-events: auto; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.js .bureau.attend .bureau-ballon, .js .bureau.vient .bureau-ballon { opacity: 0; pointer-events: none; transition: none; }
+.bureau-encre .marque { stroke-width: 3; opacity: 1; transition: stroke-dashoffset .2s ease-out; }
+.bureau-encre .marque.la { stroke-dashoffset: 0; }
+.bureau-encre .compte.part .marque { opacity: 0; transition: opacity .8s ease; }
+
+/* Le paperboard : on y dessine au pointeur. Double-clic : la feuille est tournée. */
+.bureau-encre [data-objet="paperboard"] .prise { cursor: crosshair; touch-action: none; }
+.bureau-encre .main path { fill: none; stroke: var(--fil, currentColor); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.bureau-encre .main.tourne { opacity: 0; transform: translateY(-34px); transition: opacity .45s ease, transform .45s cubic-bezier(.4, 0, .7, .4); }
+@media (max-width: 760px) {
+  .bureau-encre [data-objet="paperboard"] .prise { pointer-events: none; }   /* trop petit pour un doigt : le défilement reste libre */
+}
+
+/* La fenêtre : de jour, un coup de vent (les ombres de la page bougent, des feuilles traversent la pièce) ; de nuit, une
+   étoile filante. Le casque : une mélodie, que le bord du bureau dessine. */
+.bureau-encre .feuille { fill: var(--encre, currentColor); stroke: var(--encre, currentColor); stroke-width: 1; stroke-linecap: round; opacity: 0; transform-box: fill-box; transform-origin: center; }
+.bureau-encre .filante { fill: none; stroke: var(--fil, currentColor); stroke-width: 2.8; stroke-linecap: round; stroke-dasharray: .4 1.6; opacity: 0; }
+.bureau-encre .filante-tete { fill: var(--fil, currentColor); opacity: 0; }
+.bureau-encre .onde-son { fill: none; stroke: var(--fil, currentColor); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity .5s ease; }
+.bureau-encre .onde-son.sonne { opacity: 1; transition-duration: .15s; }
+.bureau-encre .pouls circle { fill: none; stroke: var(--fil, currentColor); stroke-width: 2.4; transform-box: fill-box; transform-origin: center; opacity: 0; }
+
+/* Les lunettes : prises au bureau, elles suivent le pointeur ; la page est floue, sauf à travers les verres. Le voile couvre
+   l'écran ; son masque est percé de deux disques (--vx1, --vx2, --vy, --vr, posés par le script). */
+.myope {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(var(--flou, 0px));
+  backdrop-filter: blur(var(--flou, 0px));
+  -webkit-mask-image:
+    radial-gradient(circle var(--vr, 0px) at var(--vx1, -99px) var(--vy, -99px), transparent calc(100% - 1.5px), #000 100%),
+    radial-gradient(circle var(--vr, 0px) at var(--vx2, -99px) var(--vy, -99px), transparent calc(100% - 1.5px), #000 100%);
+  mask-image:
+    radial-gradient(circle var(--vr, 0px) at var(--vx1, -99px) var(--vy, -99px), transparent calc(100% - 1.5px), #000 100%),
+    radial-gradient(circle var(--vr, 0px) at var(--vx2, -99px) var(--vy, -99px), transparent calc(100% - 1.5px), #000 100%);
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+.monture { position: fixed; left: 0; top: 0; z-index: 61; width: 280px; height: 130px; margin: -65px 0 0 -140px; overflow: visible; pointer-events: none; }
+.monture path, .monture circle { fill: none; stroke: var(--encre, #161C2A); stroke-width: 3.4; stroke-linecap: round; }
+.monture circle { fill: rgba(255, 255, 255, .05); }
+
 @media (prefers-reduced-motion: reduce) {
   .bureau img, .bureau-lueur, .bureau-voile { transition: none; }
   .js .bureau.attend img, .js .bureau.vient img { -webkit-mask-image: none; mask-image: none; filter: none; }
   .bureau-encre { display: none; }
+  .js .bureau-ballon-nuit { pointer-events: none; }
 }
