@@ -1,0 +1,177 @@
+/* La fin de la page : le contact (phrase, adresse que l'on copie, texte) à côté du bureau au lavis, la signature posée sur
+   le dernier trait du fil, puis les liens.
+   Le bureau lui-même est dans css/bureau.css (composant pied/). Cette feuille ne règle que sa place et sa taille. */
+
+/* ---------- L'adresse. Dans le code, ses deux moitiés sont à l'envers et sans arobase : la feuille de style les remet à
+   l'endroit et pose l'arobase. js/fin.js recompose ensuite le vrai texte (classe « claire ») et en fait un bouton qui
+   copie, suivi de son signe. ---------- */
+.copie { display: inline-block; position: relative; white-space: nowrap; }
+.copie:not(.claire) { unicode-bidi: bidi-override; direction: rtl; }
+.copie .arobase { font-style: normal; }
+.copie .arobase::before { content: "@"; }
+.copie.claire {
+  display: inline-flex;
+  align-items: center;
+  gap: .2em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color .25s ease;
+}
+.copie:focus { outline: none; }
+.copie:focus-visible { outline: 1.5px solid var(--fil); outline-offset: .12em; }
+.copie-texte { position: relative; display: inline-block; }
+
+/* Le soulignement : la plume passe sous l'adresse au survol et au clavier, et y reste le temps de la copie. */
+.copie-plume { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.copie-repasse {
+  fill: none;
+  stroke: var(--fil);
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition: opacity .3s ease, stroke-dashoffset 0s linear .3s;
+}
+.copie.claire:hover .copie-repasse,
+.copie.claire:focus-visible .copie-repasse,
+.copie.copiee .copie-repasse {
+  opacity: 1;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 420ms cubic-bezier(.3, 0, .3, 1), opacity 1ms linear;
+}
+
+/* Le signe : deux feuilles. Au survol, celle du dessus se décale. À la copie, elles s'effacent et la coche se trace ;
+   l'adresse prend l'encre du fil. Puis l'encre sèche et les feuilles reviennent. */
+.copie-signe { flex: none; width: clamp(20px, .58em, 36px); height: clamp(20px, .58em, 36px); margin-top: .06em; overflow: visible; transition: transform .3s cubic-bezier(.3, 1.4, .5, 1); }
+.copie.copiee:not(.seche) .copie-signe { transform: scale(1.3); }
+.copie-signe path {
+  fill: none;
+  stroke: var(--fil);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.copie-feuille { transition: opacity .2s ease, transform .25s cubic-bezier(.3, 0, .2, 1); }
+.copie.claire:hover .copie-feuille:nth-child(2),
+.copie.claire:focus-visible .copie-feuille:nth-child(2) { transform: translate(-1.6px, 1.6px); }
+.copie-coche { stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
+.copie.copiee { color: var(--fil); }
+.copie.copiee .copie-feuille { opacity: 0; transition-duration: .12s; }
+.copie.copiee .copie-coche {
+  opacity: 1;
+  stroke-dashoffset: 0;
+  stroke-width: 2.6;
+  transition: stroke-dashoffset 340ms cubic-bezier(.5, 0, .2, 1) 120ms, opacity 1ms linear 120ms;
+}
+.copie.seche { color: inherit; transition-duration: .6s; }
+.copie.seche .copie-coche { opacity: 0; stroke-dashoffset: 0; transition: opacity .5s ease; }
+.copie.seche .copie-feuille { opacity: 1; transition: opacity .5s ease .1s; }
+.copie.seche .copie-repasse { opacity: 0; transition: opacity .5s ease; }
+.copie-annonce {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Le bureau, la signature et le dernier trait. Téléphone et tablette : le dessin sous le texte, dans la colonne
+   (le fil descend dans la gouttière de droite jusqu'au trait). Le cadre déborde de sa marge vide, pour que le dessin
+   lui-même s'aligne sur le texte. Le trait est un repère sans épaisseur : le fil le trace ; sans fil, un filet ordinaire.
+   La signature est petite et posée sur le trait, à gauche : le fil tire la ligne, puis signe dessus. ---------- */
+.contact { padding-bottom: 0; }
+.contact .bureau {
+  --bureau-l: min(calc(100% * 1.052), 900px, 112vh);
+  margin: clamp(18px, 4vh, 40px) 0 0 calc(var(--bureau-l) * -.0247);
+}
+.avec-signature .contact > .signature { width: clamp(78px, 21vw, 104px); margin: 2px 0 -5px 4px; }
+.trait { display: block; height: 0; margin-top: clamp(14px, 3vh, 30px); }
+.avec-signature .trait { margin-top: 0; }
+html:not(.avec-fil) .trait { border-top: 1.5px solid var(--fil); }
+
+/* Téléphone en paysage : le dessin entier tient dans la hauteur de l'écran. */
+@media (min-width: 600px) and (max-height: 520px) {
+  .contact .bureau { --bureau-l: 122vh; --bureau-l: 122svh; margin-top: 10px; }
+}
+
+/* Écran large : le contact tient la colonne de gauche, le bureau la droite, sur la même hauteur ; le trait passe sous
+   les deux. Le dessin laisse au fil sa gouttière. La phrase du contact est dite à mi-voix : plus petite que celles des
+   sujets, sur trois lignes au plus. L'adresse reste le plus grand corps du bloc ; elle se règle sur la largeur de la colonne
+   (une vingtaine de signes et son signe : 10,7 cadratins). */
+@media (min-width: 1100px) and (min-height: 521px) {
+  :root {
+    --fin-bureau: clamp(500px, min(49vw, 100vh), 960px);
+    --fin-fil: calc(1.2vw + 18px);                                     /* du bord droit de la colonne au dessin */
+    --fin-droite: calc(var(--fin-bureau) * .948 + var(--fin-fil) + 2.2vw);   /* part du dessin, gouttière, et un blanc */
+    --fin-gauche: calc(100vw - var(--marge) - var(--marge-d) - var(--fin-droite));
+  }
+  .contact {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--fin-droite);
+    grid-template-rows: auto auto auto 1fr auto;
+  }
+  .contact > .ligne, .contact > .para { grid-column: 1; }
+  .contact > .ligne:not(.adresse) { --grand: calc(var(--corps-ligne) * .62 * var(--ech, 1)); }
+  .contact > .adresse { font-size: min(calc(var(--corps-ligne) * .78), calc(var(--fin-gauche) / 10.7)); margin-top: .42em; }
+  .contact > .bureau {
+    --bureau-l: var(--fin-bureau);
+    grid-column: 2;
+    grid-row: 1 / 5;
+    justify-self: end;
+    align-self: center;
+    margin: calc(var(--fin-bureau) * -.035) calc(var(--fin-fil) - var(--fin-bureau) * .026) calc(var(--fin-bureau) * -.03) 0;
+  }
+  .avec-signature .contact > .signature { grid-column: 1; grid-row: 4; align-self: end; width: clamp(92px, 7.4vw, 124px); margin: 20px 0 -6px 4px; }
+  .contact > .trait { grid-column: 1 / -1; grid-row: 5; }
+}
+
+/* ---------- Sous le trait : les liens, sur une rangée. Chaque lien porte le signe de son service, redessiné à la plume ;
+   les signes se tracent à l'arrivée (classe « vus », js/fin.js) et se retracent au survol. ---------- */
+.pied { padding-top: clamp(12px, 2.2vh, 22px); padding-bottom: calc(clamp(26px, 5vh, 48px) + env(safe-area-inset-bottom, 0px)); }
+.liens { display: flex; flex-wrap: wrap; gap: 6px 30px; margin: 0; padding: 0; list-style: none; }
+.liens li { margin: 0; padding: 0; }
+.liens a { display: inline-flex; align-items: center; gap: 10px; padding: 9px 0; text-decoration: none; transition: color .2s; }
+.liens a span {
+  background:
+    linear-gradient(var(--fil), var(--fil)) 0 100% / 0 1.5px no-repeat,
+    linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  padding-bottom: 2px;
+  transition: background-size .32s cubic-bezier(.3, 0, .2, 1);
+}
+.liens a:hover, .liens a:focus-visible { color: var(--encre); }
+.liens a:hover span, .liens a:focus-visible span { background-size: 100% 1.5px, 100% 1px; }
+.ico { flex: none; width: 28px; height: 28px; overflow: visible; }
+.ico path {
+  fill: none;
+  stroke: var(--fil);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+}
+.js .liens:not(.vus) .ico path { stroke-dashoffset: 1; opacity: 0; }
+.liens.vus .ico path { transition: stroke-dashoffset .62s cubic-bezier(.45, 0, .2, 1) var(--tard, 0s), opacity 1ms linear var(--tard, 0s); }
+.liens.vus .ico path:nth-child(2) { --tard: calc(var(--rang, 0s) + .3s); }
+.liens.vus .ico path:nth-child(3) { --tard: calc(var(--rang, 0s) + .55s); }
+.liens.vus .ico path:nth-child(1) { --tard: var(--rang, 0s); }
+.liens li:nth-child(2) { --rang: .14s; }
+.liens li:nth-child(3) { --rang: .28s; }
+.liens li:nth-child(4) { --rang: .42s; }
+@keyframes retrace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.liens.vus a:hover .ico path, .liens.vus a:focus-visible .ico path { animation: retrace .55s cubic-bezier(.45, 0, .2, 1) both; }
+.liens.vus a:hover .ico path:nth-child(2), .liens.vus a:focus-visible .ico path:nth-child(2) { animation-delay: .16s; }
+.liens.vus a:hover .ico path:nth-child(3), .liens.vus a:focus-visible .ico path:nth-child(3) { animation-delay: .3s; }
+
+@media (max-width: 599.98px) {
+  .liens { gap: 2px 26px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .copie, .copie-signe, .copie-repasse, .copie-feuille, .copie-coche, .liens a span { transition: none !important; }
+  .js .liens .ico path { stroke-dashoffset: 0 !important; opacity: 1 !important; transition: none !important; animation: none !important; }
+}
+@media print {
+  .bureau-lampe { display: none; }
+}

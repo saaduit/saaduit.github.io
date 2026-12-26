@@ -1,0 +1,157 @@
+/* Le bureau au lavis, au bas de la page : un dessin sur la feuille, sans boîte.
+   Deux images du même cadrage, préparées par outils/pied-lavis.py. De jour, le blanc de l'image est blanc pur et l'image
+   est fondue en multiplication : le papier reste intact autour du dessin. De nuit, le fond de l'image est noir pur et
+   l'image est fondue en écran sur le papier de nuit. L'une cède la place à l'autre avec la lampe, comme les deux photos
+   du haut. La lampe du bureau est un interrupteur.
+   La feuille porte 40 px de vide autour du dessin (sur 1616) : le bord du cadre ne touche aucun objet.
+   La page hôte fixe la largeur par --bureau-l ; le cadre garde le rapport de la feuille. Les pourcentages des calques
+   viennent de img/reperes.json. */
+
+.bureau {
+  position: relative;
+  width: var(--bureau-l, 100%);
+  aspect-ratio: 1616 / 1104;
+  margin: 0;
+}
+/* Téléphone en paysage : le dessin entier tient dans la hauteur de l'écran. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .bureau { width: min(var(--bureau-l, 100%), 122vh); width: min(var(--bureau-l, 100%), 122svh); }
+}
+
+.bureau img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: opacity var(--d-lampe, 600ms) ease;
+}
+.bureau-jour { mix-blend-mode: multiply; }
+.bureau-nuit { mix-blend-mode: screen; opacity: 0; }
+.nuit .bureau-jour { opacity: 0; }
+.nuit .bureau-nuit { opacity: 1; }
+
+/* ---------- Apparition : le lavis prend sur le papier. Des taches s'étendent et se rejoignent, le trait se précise.
+   Rien ne glisse, rien ne grandit. Une seule fois ; en mouvement réduit le dessin est là d'emblée.
+   --prise va de 0 à 1, posée par js/bureau.js sur le cadre. ---------- */
+.js .bureau.attend img,
+.js .bureau.vient img {
+  --t: calc(var(--prise) * 300%);
+  -webkit-mask-image:
+    radial-gradient(ellipse 34% 40% at 35% 52%, #000 calc(var(--t) - 50%), transparent var(--t)),
+    radial-gradient(ellipse 30% 36% at 66% 44%, #000 calc(var(--t) - 86%), transparent calc(var(--t) - 30%)),
+    radial-gradient(ellipse 28% 30% at 22% 78%, #000 calc(var(--t) - 112%), transparent calc(var(--t) - 52%)),
+    radial-gradient(ellipse 26% 34% at 82% 76%, #000 calc(var(--t) - 130%), transparent calc(var(--t) - 74%)),
+    radial-gradient(ellipse 24% 28% at 12% 34%, #000 calc(var(--t) - 150%), transparent calc(var(--t) - 96%)),
+    radial-gradient(ellipse 26% 26% at 90% 28%, #000 calc(var(--t) - 162%), transparent calc(var(--t) - 104%));
+  mask-image:
+    radial-gradient(ellipse 34% 40% at 35% 52%, #000 calc(var(--t) - 50%), transparent var(--t)),
+    radial-gradient(ellipse 30% 36% at 66% 44%, #000 calc(var(--t) - 86%), transparent calc(var(--t) - 30%)),
+    radial-gradient(ellipse 28% 30% at 22% 78%, #000 calc(var(--t) - 112%), transparent calc(var(--t) - 52%)),
+    radial-gradient(ellipse 26% 34% at 82% 76%, #000 calc(var(--t) - 130%), transparent calc(var(--t) - 74%)),
+    radial-gradient(ellipse 24% 28% at 12% 34%, #000 calc(var(--t) - 150%), transparent calc(var(--t) - 96%)),
+    radial-gradient(ellipse 26% 26% at 90% 28%, #000 calc(var(--t) - 162%), transparent calc(var(--t) - 104%));
+  filter: blur(calc((1 - var(--prise)) * 7px));
+}
+.js .bureau.attend { --prise: 0; }
+
+/* ---------- La lueur de la lampe, au survol et au focus. De jour, sa lumière point à peine : une touche chaude et pâle
+   sous l'abat-jour, sans contour (masque très fondu). De nuit, elle faiblit un peu. Les deux masques viennent de l'image de
+   nuit (cadre relevé dans img/reperes.json). ---------- */
+.bureau-lueur,
+.bureau-voile {
+  position: absolute;
+  left: 20.7921%;
+  top: 34.058%;
+  width: 27.7228%;
+  height: 29.7101%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 320ms ease;
+  -webkit-mask: center / 100% 100% no-repeat;
+  mask: center / 100% 100% no-repeat;
+}
+.bureau-lueur {
+  background: #F6D07C;
+  mix-blend-mode: multiply;
+  -webkit-mask-image: url(../img/lueur-jour.webp);
+  mask-image: url(../img/lueur-jour.webp);
+}
+.bureau-voile {
+  background: #0B0D14;
+  -webkit-mask-image: url(../img/lueur-nuit.webp);
+  mask-image: url(../img/lueur-nuit.webp);
+}
+html:not(.nuit) .bureau.survol .bureau-lueur { opacity: .4; }
+html.nuit .bureau.survol .bureau-voile { opacity: .34; }
+.bureau.attend .bureau-lueur, .bureau.attend .bureau-voile,
+.bureau.vient .bureau-lueur, .bureau.vient .bureau-voile { opacity: 0; }
+
+/* ---------- La lampe du bureau : un vrai bouton, dont la zone suit l'abat-jour, le bras et le socle. Le bouton occupe le
+   cadre de la lampe ; seul son tracé reçoit le pointeur. Au clavier, le tracé se dessine à l'encre du fil. ---------- */
+.bureau-lampe {
+  position: absolute;
+  left: 23.5149%;
+  top: 36.413%;
+  width: 11.1386%;
+  height: 17.9348%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+  pointer-events: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.bureau-lampe svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
+.bureau-lampe .zone { fill: transparent; pointer-events: all; cursor: pointer; }
+.bureau-lampe .tour {
+  fill: none;
+  stroke: var(--fil, currentColor);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+  pointer-events: none;
+}
+.bureau-lampe:focus-visible .tour { opacity: 1; }
+html:not(.js) .bureau-lampe { display: none; }
+
+/* ---------- Les objets qui répondent. Un calque dans le repère de la feuille ; seules les zones « prise » reçoivent le
+   pointeur. Le café fume : trois traits d'encre montent et se boivent. --i : rang du trait (0,22 s par rang). ---------- */
+.bureau-encre { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.bureau-encre .prise { fill: transparent; pointer-events: all; cursor: pointer; }
+.bureau:not(.pris) .bureau-encre .prise { pointer-events: none; }
+.bureau-encre .encre {
+  fill: none;
+  stroke: var(--fil, currentColor);
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+}
+@keyframes encre-trace { 0% { stroke-dashoffset: 1; opacity: 0; } 3% { opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes encre-boit { to { opacity: 0; } }
+@keyframes encre-monte { from { transform: translateY(6px); } to { transform: translateY(-16px); } }
+.objet.joue .vapeur {
+  animation:
+    encre-trace .9s cubic-bezier(.4, 0, .3, 1) calc(var(--i, 0) * .22s) both,
+    encre-monte 2.6s ease-out calc(var(--i, 0) * .22s) both,
+    encre-boit 1.1s ease calc(var(--i, 0) * .22s + 1.3s) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bureau img, .bureau-lueur, .bureau-voile { transition: none; }
+  .js .bureau.attend img, .js .bureau.vient img { -webkit-mask-image: none; mask-image: none; filter: none; }
+  .bureau-encre { display: none; }
+}

@@ -1,0 +1,572 @@
+/* Tempo. Une feuille de papier, de l'encre, une lampe, un fil. Une seule famille : Figtree variable (axe de graisse). */
+
+@font-face {
+  font-family: "Figtree";
+  src: url("../polices/figtree.woff2") format("woff2");
+  font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --papier: #ECEDE9;
+  --encre: #161C2A;
+  --pale: #A9AFBC;
+  --gris: #434A5A;
+  --fil: #2136D8;
+
+  /* Téléphone : pas de colonne droite. Le fil passe dans une gouttière au bord droit,
+     à 28 px au moins du texte ; les croquis se logent sous le texte du sujet ouvert. */
+  --marge: 22px;
+  --marge-d: 48px;
+  --colonne: calc(100vw - var(--marge) - var(--marge-d));
+  --ligne-max: var(--colonne);
+
+  --corps-nom: clamp(64px, 11.5vw, 176px);
+  --corps-ligne: 7.1vw;
+  --corps-serre: 21px;
+  --reduit: .78;
+  --corps-para: 17px;
+  --inter-para: 1.55;
+  --corps-chapeau: 20px;
+  --blanc: calc(var(--corps-ligne) * 1.5);
+  --h-figure: min(33vh, 250px);
+
+  /* L'encre d'une ligne qui vient. La durée et la courbe d'une ouverture sont réglées dans js/tempo.js. */
+  --d-encre: 240ms;
+  --d-lampe: 600ms;
+}
+
+@media (max-width: 370px) {
+  :root { --marge: 18px; --marge-d: 46px; }   /* à 360 px, la lampe au bout du nom garde sa place dans l'écran */
+}
+
+@media (min-width: 600px) {
+  :root {
+    --marge: 7.4vw;
+    --marge-d: 9vw;
+    --colonne: min(532px, calc(100vw - var(--marge) - var(--marge-d)));
+    --ligne-max: calc(100vw - var(--marge) - var(--marge-d));
+    --corps-ligne: min(5.4vw, 9.6vh);
+    --corps-serre: 25px;
+    --reduit: .6;
+    --corps-para: 18px;
+    --inter-para: 1.6;
+    --corps-chapeau: 23px;
+    --blanc: calc(var(--corps-ligne) * 1.25);
+    --h-figure: min(33vh, 330px);
+  }
+}
+@media (min-width: 600px) and (max-height: 520px) {
+  :root { --h-figure: min(56vh, 230px); }   /* téléphone en paysage : le croquis garde une taille lisible ; il défile avec le texte */
+}
+
+/* Écran large : la colonne de lecture à gauche, le fil et ses croquis dans toute la partie droite. */
+@media (min-width: 1100px) {
+  :root {
+    --marge: 8.6vw;
+    --marge-d: 4.6vw;
+    --colonne: min(532px, 44vw);
+    --ligne-max: 63.6vw;
+    --zone-g: calc(var(--marge) + var(--ligne-max) + 2.8vw);
+    --corps-ligne: min(3.65vw, 5.9vh, 80px);   /* trois lignes de sujet entières par écran, même quand chacune tient sur trois lignes */
+    --corps-serre: min(2.1vw, 30px);
+    --corps-chapeau: 26px;
+    --blanc: calc(var(--corps-ligne) * 1.12);
+    --p-large: clamp(380px, 57vh, 680px);   /* côté de la photo sur écran large */
+  }
+}
+
+/* Nuit : la lampe est allumée. Papier d'un noir d'encre, texte clair, fil clair comme si le courant y passait. */
+html.nuit {
+  --papier: #0B0D14;
+  --encre: #E8E6DF;
+  --pale: #565C6C;
+  --gris: #A4AAB8;
+  --fil: #F1DDB0;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html {
+  background: var(--papier);
+  transition: background-color var(--d-lampe) ease;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  position: relative;
+  margin: 0;
+  background-color: var(--papier);
+  transition: background-color var(--d-lampe) ease, color var(--d-lampe) ease;
+  background-image: var(--grain, none);
+  background-size: 200px 200px;
+  color: var(--encre);
+  font-family: "Figtree", sans-serif;
+  font-size: var(--corps-para);
+  line-height: var(--inter-para);
+  font-weight: 400;
+  font-kerning: normal;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+::selection { background: rgba(33, 54, 216, .18); }
+html.nuit ::selection { background: rgba(241, 221, 176, .26); }
+
+/* Le texte passe devant la toile du fil par l'ordre du document, sans plan à part : un plan à part isolerait la photo
+   du papier, et elle ne pourrait plus s'y fondre. */
+main, .pied-texte {
+  position: relative;
+  padding-left: calc(var(--marge) + env(safe-area-inset-left, 0px));
+  padding-right: calc(var(--marge-d) + env(safe-area-inset-right, 0px));
+}
+
+h1, h2, p { margin: 0; font-weight: inherit; }
+
+a {
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .18em;
+  text-decoration-color: currentColor;
+}
+a:focus-visible { outline: 2px solid var(--fil); outline-offset: 4px; }
+
+/* Le fil d'encre : une toile qui défile avec la page, sous le texte. */
+
+.fil {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+  overflow-anchor: none;   /* la toile couvre toute la page : elle ne sert jamais de repère au défilement */
+}
+.fil canvas { position: absolute; top: 0; left: 0; display: block; will-change: transform; }
+
+/* Ombres du jour : calque fixe, sans interaction, fondu en multiplication sur toute la page. Trois plans d'un feuillage
+   hors champ ; le plus lointain est le plus flou. Chacun se balance très lentement autour du coin d'où vient la lumière.
+   Le soir, la lumière vient de l'autre côté : le calque est retourné. La nuit, il s'éteint. */
+.ombres {
+  position: fixed;
+  z-index: 5;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  transition: opacity var(--d-lampe) ease;
+}
+.ombres.soir { transform: scaleX(-1); }
+.nuit .ombres { opacity: 0; }
+.ombres canvas {
+  position: absolute;
+  left: -9vmax;
+  top: -11vmax;
+  width: 112vmax;
+  height: 112vmax;
+  transform-origin: 0 0;
+  animation: feuillage var(--periode) ease-in-out infinite alternate;
+  will-change: transform;
+}
+.ombres canvas:nth-child(1) { --periode: 19s; --ecart: .8deg; filter: blur(20px); }
+.ombres canvas:nth-child(2) { --periode: 14s; --ecart: -1.1deg; filter: blur(9px); animation-delay: -6s; }
+.ombres canvas:nth-child(3) { --periode: 11s; --ecart: 1.5deg; filter: blur(3px); animation-delay: -3s; }
+@keyframes feuillage {
+  from { transform: rotate(calc(var(--pente, 0deg) - var(--ecart))) scale(var(--etire, 1), 1); }
+  to { transform: rotate(calc(var(--pente, 0deg) + var(--ecart))) scale(var(--etire, 1), 1); }
+}
+@media (max-width: 599px) {
+  .ombres canvas { width: 128vmax; height: 128vmax; }
+}
+
+/* Repère lu par le script : la partie droite de l'écran, quand elle existe. */
+.zone { position: absolute; top: 0; height: 1px; left: var(--zone-g, 100%); right: calc(var(--marge-d) + 1.2vw); visibility: hidden; pointer-events: none; overflow-anchor: none; }
+
+/* Jeu de textes autre que celui du HTML : le contenu attend d'être posé. */
+.attente-textes #page { visibility: hidden; }
+
+/* Ouverture : le nom, la photo, puis la phrase d'ouverture en chapeau. Au retour, la mention de retour vient dessous. */
+
+.ouverture {
+  --haut: 13vh;
+  --p-cote: 60vw;
+  /* Le sommet des cheveux (à 9,4 % de la hauteur de l'image) se pose sous la ligne de base du nom, où court le fil. */
+  --p-air: .3;
+  --p-haut: calc(var(--haut) + var(--corps-nom) * (.85 + var(--p-air)) - var(--p-cote) * .094);
+  position: relative;
+  padding-top: var(--haut);
+  padding-bottom: clamp(44px, 9vh, 96px);
+}
+@media (min-width: 600px) and (max-height: 520px) {
+  .ouverture { --haut: 9vh; padding-bottom: 12vh; }
+}
+
+/* La photo n'a pas de boîte. De jour : le fond de la photo est du blanc pur, fondu en multiplication, donc le papier reste
+   intact autour du visage ; les tons sont ceux de l'encre. De nuit : la même photo, éclairée sur un fond noir pur, fondue
+   en écran sur le papier de nuit. L'une cède la place à l'autre avec la lampe. */
+.portrait {
+  position: relative;
+  width: var(--p-cote);
+  height: var(--p-cote);
+  margin: calc(var(--corps-nom) * (var(--p-air) - .15) - var(--p-cote) * .094) 0 calc(var(--p-cote) * -.07) auto;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.portrait img { position: absolute; display: block; max-width: none; transition: opacity var(--d-lampe) ease; }
+.p-jour { left: 0; top: 0; width: 100%; height: 100%; mix-blend-mode: multiply; }
+.p-nuit { left: 0; top: 0; width: 100%; height: 100%; mix-blend-mode: screen; opacity: 0; }
+.nuit .p-jour { opacity: 0; }
+.nuit .p-nuit { opacity: 1; }
+@keyframes vient { from { opacity: 0; } }
+.js .portrait img { animation: vient 800ms ease-out 160ms backwards; }
+
+@media (min-width: 600px) {
+  .ouverture { --p-cote: min(46vw, 62vh); min-height: calc(var(--p-haut) + var(--p-cote) * .95); }
+  .portrait {
+    position: absolute;
+    margin: 0;
+    top: var(--p-haut);
+    right: calc(var(--marge-d) * -.3);
+  }
+  .fonction, .regle { --a-cote: calc(100vw - var(--marge) - var(--marge-d) * .7 - var(--p-cote) * .78); }
+}
+@media (min-width: 600px) and (max-width: 1099px) and (max-height: 520px) {
+  /* Téléphone en paysage : la première phrase monte à côté de la photo, sans bande vide sous le chapeau. */
+  .ouverture { min-height: calc(var(--p-haut) + var(--p-cote) * .5); }
+}
+@media (min-width: 1100px) {
+  /* Le premier sujet entre dans le premier écran, à gauche de la photo : la colonne de gauche se lit d'un trait, du nom
+     à son texte. Fermée, sa phrase s'arrête avant la photo ; ouvert, son croquis se pose sous la photo. */
+  .ouverture { --p-cote: var(--p-large); --p-air: .36; min-height: 0; padding-bottom: 9vh; }
+  .portrait { right: 0; }
+  .js .ouverture + .sujet[data-d="1"] .ligne,
+  .js.mesure .ouverture + .sujet .ligne {
+    max-width: min(calc(13.4em / var(--ech, 1)), calc(100vw - var(--marge) - var(--marge-d) - var(--p-large) - 1.6vw));
+  }
+}
+
+h1 {
+  position: relative;
+  isolation: isolate;
+  width: -moz-fit-content;
+  width: fit-content;
+  font-size: var(--corps-nom);
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -.03em;
+  margin-left: -.045em;
+  white-space: nowrap;
+}
+
+/* La lampe est le « i » du nom (composant js/lampe-i.js). Ce qui suit est ce que sa lumière fait à la page ; chaque règle
+   suit les variables qu'elle publie : --lampe-x, --lampe-y (centre du globe), --lampe-portee, --lampe-force (0 à 1). */
+
+/* De jour, la lampe est un objet : la lumière de la fenêtre porte son ombre sur le papier, à l'opposé, selon l'heure. */
+.ombre-lampe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: calc(.22 * (1 - var(--lampe-force, 0)));
+  filter: blur(.016em);
+  transform: translate(calc(var(--dx, .04) * 1em), calc(var(--dy, .03) * 1em));
+}
+.ombre-lampe i { position: absolute; background: #161C2A; }
+.ombre-lampe i:nth-child(1) { left: calc(var(--sx) - .057em); top: calc(var(--sy) - .5em); width: .114em; height: .5em; }
+.ombre-lampe i:nth-child(2) { left: calc(var(--gx) - var(--gr)); top: calc(var(--gy) - var(--gr)); width: calc(var(--gr) * 2); height: calc(var(--gr) * 2); border-radius: 50%; }
+.ombre-lampe i:nth-child(3) { left: calc(var(--sx) - var(--sl) / 2); top: calc(var(--sy) - .034em); width: var(--sl); height: .034em; }
+.nuit .ombre-lampe { opacity: 0; }
+
+/* De nuit, la seule lumière est la sienne. Sur le papier : elle part du globe et s'éteint avec la distance. */
+.avec-lampe .ouverture::before {
+  content: "";
+  position: absolute;
+  left: calc(-1 * var(--marge));
+  right: calc(-1 * var(--marge-d));
+  top: 0;
+  height: calc(100% + 36vh);
+  pointer-events: none;
+  opacity: var(--lampe-force, 0);
+  --p: var(--lampe-portee, 200px);
+  background: radial-gradient(circle at calc(var(--lampe-x, 50%) + var(--marge)) var(--lampe-y, 20%),
+    rgba(255, 205, 140, .085) 0,
+    rgba(255, 205, 140, .077) calc(var(--p) * .35),
+    rgba(255, 205, 140, .060) calc(var(--p) * .7),
+    rgba(255, 205, 140, .046) var(--p),
+    rgba(255, 205, 140, .030) calc(var(--p) * 1.5),
+    rgba(255, 205, 140, .021) calc(var(--p) * 2),
+    rgba(255, 205, 140, .010) calc(var(--p) * 3),
+    rgba(255, 205, 140, .005) calc(var(--p) * 4.5),
+    rgba(255, 205, 140, 0) calc(var(--p) * 8));
+}
+/* L'ombre des lettres : la même forme, agrandie depuis le globe, donc portée à l'opposé de lui. */
+.avec-lampe h1::before {
+  content: attr(data-ombre);
+  content: attr(data-ombre) / "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: -1;
+  color: rgba(0, 0, 0, .62);
+  transform-origin: var(--lampe-x, 100%) var(--lampe-y, 0);
+  transform: scale(1.024);
+  filter: blur(.011em);
+  opacity: 0;
+  transition: opacity .12s ease;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+html.nuit.avec-lampe h1::before { opacity: var(--lampe-force, 0); transition: opacity .4s ease .22s; }
+/* La lumière sur l'encre du nom : chaude et pleine près du globe, plus froide et plus faible loin de lui.
+   Un double des lettres (sans le « i », qui est la lampe), rempli de cette lumière, posé exactement sur elles. */
+.avec-lampe h1::after {
+  --pres: #EFDDB8;
+  --loin: #A9AEB8;
+  --p: var(--lampe-portee, 200px);
+  content: attr(data-ombre);
+  content: attr(data-ombre) / "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: transparent;
+  background: radial-gradient(circle at var(--lampe-x, 100%) var(--lampe-y, 0),
+    var(--pres) 0,
+    color-mix(in srgb, var(--pres) 89%, var(--loin)) calc(var(--p) * .35),
+    color-mix(in srgb, var(--pres) 67%, var(--loin)) calc(var(--p) * .7),
+    color-mix(in srgb, var(--pres) 50%, var(--loin)) var(--p),
+    color-mix(in srgb, var(--pres) 31%, var(--loin)) calc(var(--p) * 1.5),
+    color-mix(in srgb, var(--pres) 20%, var(--loin)) calc(var(--p) * 2),
+    color-mix(in srgb, var(--pres) 10%, var(--loin)) calc(var(--p) * 3),
+    color-mix(in srgb, var(--pres) 5%, var(--loin)) calc(var(--p) * 4.5),
+    var(--loin) calc(var(--p) * 8));
+  -webkit-background-clip: text;
+  background-clip: text;
+  opacity: 0;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+html.nuit.avec-lampe h1::after { opacity: var(--lampe-force, 0); }
+/* La photo de nuit reçoit la lumière de la lampe, qui faiblit avec la distance. */
+.avec-lampe .p-nuit {
+  -webkit-mask-image: radial-gradient(circle at var(--lx, 0%) var(--ly, 0%), #000 0, #000 calc(var(--lp, 200px) * 1.7), rgba(0, 0, 0, .5) calc(var(--lp, 200px) * 5));
+  mask-image: radial-gradient(circle at var(--lx, 0%) var(--ly, 0%), #000 0, #000 calc(var(--lp, 200px) * 1.7), rgba(0, 0, 0, .5) calc(var(--lp, 200px) * 5));
+}
+
+/* Sans la lampe, le mode se change au clavier : un bouton posé sur le « i », hors d'atteinte du pointeur. */
+.interrupteur {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: .24em;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.interrupteur:focus-visible { outline: 2px solid var(--fil); outline-offset: 2px; }
+
+.fonction, .regle { max-width: min(var(--colonne), var(--a-cote, 100vw)); text-wrap: pretty; }
+.fonction {
+  margin-top: .95em;
+  font-size: var(--corps-chapeau);
+  line-height: 1.36;
+  letter-spacing: -.012em;
+  max-width: min(var(--colonne), 23.5em, var(--a-cote, 100vw));
+}
+.regle { margin-top: .9em; color: var(--gris); }
+
+/* Les phrases des sujets. Fermée : grand corps, réglé sur la longueur de la phrase (--ech, posé par le script).
+   Ouverte : la même coupe, la même graisse, en corps réduit. Entre les deux, --t va de 0 à 1 avec le texte qui se déroule
+   (posé par le script). État par défaut (sans JavaScript) : celui d'un document ouvert. */
+
+.ligne {
+  --grand: calc(var(--corps-ligne) * var(--ech, 1));
+  /* Jamais plus grand que la phrase fermée : ses coupes sont gardées, elles doivent tenir dans la colonne. */
+  --serre: min(var(--grand), clamp(19px, calc(var(--grand) * var(--reduit)), var(--corps-serre)));
+  font-size: calc(var(--grand) + (var(--serre) - var(--grand)) * var(--t, 1));
+  line-height: calc(1.08 + .12 * var(--t, 1));
+  font-weight: 450;
+  letter-spacing: -.02em;
+  max-width: var(--colonne);
+  text-wrap: balance;
+}
+
+.js .sujet[data-d="1"], .contact { --t: 0; }
+.js.mesure .sujet { --t: 0 !important; }
+.js .sujet[data-d="1"] .ligne,
+.contact .ligne,
+.js.mesure .ligne {
+  max-width: min(calc(13.4em / var(--ech, 1)), var(--ligne-max));
+}
+
+.js .ligne { transition: color .36s ease; }
+
+.contact .adresse { margin-top: .3em; }
+
+.l { display: block; white-space: nowrap; }
+.l.c::after { content: "-"; }
+
+.sujet, .contact { position: relative; padding-bottom: var(--blanc); }
+
+/* Ce qui s'ouvre : une rangée de grille. Fermée : zéro. Pendant le déroulement, le script pose sa hauteur image par image.
+   Ouverte : sa hauteur naturelle, sans rien de figé en pixels. */
+
+.pli { display: grid; grid-template-rows: 1fr; }
+.pli-fond { min-height: 0; overflow: hidden; max-width: var(--colonne); }
+
+.js .sujet[data-d="1"] .pli,
+.js .contact:not(.lecteur) .pli { grid-template-rows: 0fr; }
+
+/* Texte courant : un seul corps, une seule mesure pour le paragraphe et le détail, même bord droit. */
+
+.para p, .detail p, .detail ul {
+  margin: 0;
+  font-size: var(--corps-para);
+  line-height: var(--inter-para);
+  text-wrap: pretty;
+}
+.para p { padding-top: .85em; }
+.detail p { padding-top: .7em; }
+.detail p:first-child { padding-top: .95em; }
+
+/* Détail en liste : un fil d'encre descend dans une gouttière ; chaque élément y est accroché par un anneau,
+   qui se remplit quand l'élément a été lu. Fil et anneaux sont tracés par fil.js ; sans lui, un anneau en feuille de style. */
+.detail ul { --gouttiere: 1.5em; padding: .95em 0 0; list-style: none; }
+.detail li { position: relative; padding-left: var(--gouttiere); }
+.detail li + li { margin-top: .6em; }
+html:not(.avec-fil) .detail li::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: calc(var(--inter-para) * .5em - 4.5px);
+  width: 9px;
+  height: 9px;
+  border: 1.25px solid var(--fil);
+  border-radius: 50%;
+}
+b { font-weight: 600; }
+
+/* Liste datée : le fil devient la frise. La période à gauche du fil, en chiffres tabulaires ; le texte à droite,
+   toujours sur le même bord, qu'il porte une période ou non. */
+.detail ul.dates { --periode: 7.4em; --ecart: 2.3em; }
+.detail ul.dates li { display: grid; grid-template-columns: var(--periode) minmax(0, 1fr); column-gap: var(--ecart); padding-left: 0; }
+.dates .quand { grid-column: 1; text-align: right; font-variant-numeric: tabular-nums; color: var(--gris); text-wrap: balance; }
+.dates .quoi { grid-column: 2; }
+html:not(.avec-fil) .detail ul.dates li::before { left: calc(var(--periode) + var(--ecart) / 2 - 4.5px); }
+@media (max-width: 599px) {
+  /* Au téléphone : le fil à gauche, la période au-dessus du texte, sur le même bord. */
+  .detail ul.dates li { display: block; padding-left: var(--gouttiere); }
+  .dates .quand, .dates .quoi { display: block; text-align: left; }
+  .detail ul.dates li + li { margin-top: .8em; }
+  html:not(.avec-fil) .detail ul.dates li::before { left: 2px; }
+}
+
+.contact .para p { --encre-bloc: var(--gris); padding-top: 1.1em; color: var(--gris); }
+
+/* La place du croquis, sous le texte, quand il n'y a pas de colonne droite : elle grandit avec le texte qui se déroule. */
+.place { display: none; }
+@media (max-width: 1099px) {
+  .js.avec-fil .place { display: grid; }
+  .place .pli-fond { max-width: none; }
+  /* Sa hauteur : celle du croquis à la largeur de la colonne (--rapport, posé par fil.js), dans la limite de --h-figure. */
+  .place { --l-croquis: min(520px, calc(100vw - var(--marge) - var(--marge-d) - 4px)); }
+  .place .pli-fond::before { content: ""; display: block; height: calc(min(var(--h-figure), var(--l-croquis) * var(--rapport, .7)) + 26px); }
+}
+
+/* L'encre qui prend : chaque ligne arrive pâle, puis vient à son noir. */
+
+@keyframes encre {
+  0%   { opacity: 0; color: var(--pale); }
+  30%  { opacity: 1; color: var(--pale); }
+  100% { opacity: 1; color: var(--encre-bloc, var(--encre)); }
+}
+
+.arrive .l {
+  animation: encre var(--d-encre) cubic-bezier(.3, 0, .4, 1) both;
+  animation-delay: var(--r, 60ms);
+}
+
+/* Ouverture mise en scène : le nom prend son encre, la phrase suit, puis le fil part (voir fil.js). */
+
+@keyframes nom {
+  0%   { opacity: 0; color: var(--pale); }
+  35%  { opacity: 1; color: var(--pale); }
+  100% { opacity: 1; color: var(--encre); }
+}
+@keyframes suite { from { opacity: 0; } to { opacity: 1; } }
+.js h1 { animation: nom 520ms cubic-bezier(.3, 0, .4, 1) both; }
+.js .fonction { animation: suite 420ms ease-out 300ms both; }
+.js .regle { animation: suite 420ms ease-out 460ms both; }
+
+/* Retour : ce qui a changé depuis la visite revient à l'encre fraîche, tant que le sujet n'est pas rouvert. */
+
+.js .sujet.change[data-d="1"] .ligne { color: var(--fil); }
+.regle.retour { color: var(--fil); }
+
+/* Pied */
+
+.pied { position: relative; }
+.pied-texte {
+  color: var(--gris);
+  font-size: 16px;
+  line-height: 1.5;
+}
+/* Le point final d'une grande ligne est une goutte d'encre ; elle se boit dans le papier quand le paragraphe vient. */
+.point { position: relative; transition: color .7s ease; }
+.js .sujet[data-d="1"] .point { color: var(--fil); }
+.point::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: .02em;
+  width: .2em;
+  height: .2em;
+  margin-left: -.1em;
+  border-radius: 50%;
+  background: var(--fil);
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes boit { 0% { opacity: .5; transform: scale(1); } 100% { opacity: 0; transform: scale(3.4); } }
+.js .sujet:not([data-d="1"]) .point::after { animation: boit .9s cubic-bezier(.2, .6, .3, 1) both; }
+
+/* L'emplacement de la signature, sous l'adresse. Il n'existe que si le tracé est livré ; le fil l'écrit en dernier. */
+.signature { display: none; }
+.avec-signature .signature { display: block; width: 150px; margin: 22px 0 0 2px; cursor: pointer; }
+@media (min-width: 600px) {
+  .avec-signature .signature { width: 190px; margin-top: 26px; }
+}
+@media (min-width: 1100px) {
+  .avec-signature .signature { width: 216px; margin-top: 30px; }
+}
+@media (min-width: 600px) and (max-height: 520px) {
+  .avec-signature .signature { width: 124px; margin-top: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .js .ligne { transition: none; }
+  .arrive .l, .js h1, .js .fonction, .js .regle, .js .portrait img, .js .sujet:not([data-d="1"]) .point::after { animation: none; }
+  html, body, .portrait img { transition: none; }
+  .ombres canvas { animation: none; transform: rotate(var(--pente, 0deg)) scale(var(--etire, 1), 1); }
+  .point, .ombres, .avec-lampe h1::before, html.nuit.avec-lampe h1::before { transition: none; }
+}
+
+@media print {
+  .js .pli { grid-template-rows: 1fr !important; }
+  .fil, .ombres { display: none; }
+}
