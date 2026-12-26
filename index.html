@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Saad Haddi</title>
+<meta name="description" content="Marketing numérique, donnée, intelligence artificielle et recherche&#8239;: un parcours guidé par l’usage réel plutôt que par l’effet de mode.">
+<link rel="canonical" href="https://saadhaddi.me/">
+<meta property="og:type" content="profile">
+<meta property="og:url" content="https://saadhaddi.me/">
+<meta property="og:title" content="Saad Haddi">
+<meta name="theme-color" content="#ECEDE9">
+<meta name="color-scheme" content="light dark">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@type": "Person",
+ "name": "Saad Haddi",
+ "url": "https://saadhaddi.me/",
+ "sameAs": [
+  "https://scholar.google.com/citations?user=15R8fhkAAAAJ",
+  "https://orcid.org/0009-0004-4608-4366",
+  "https://github.com/saaduit",
+  "https://www.linkedin.com/in/saadhaddi"
+ ],
+ "identifier": {
+  "@type": "PropertyValue",
+  "propertyID": "ORCID",
+  "value": "https://orcid.org/0009-0004-4608-4366"
+ },
+ "jobTitle": "Head of Innovation & AI",
+ "worksFor": {
+  "@type": "Organization",
+  "name": "Ad's up Consulting",
+  "parentOrganization": {
+   "@type": "Organization",
+   "name": "European Digital Group"
+  },
+  "address": {
+   "@type": "PostalAddress",
+   "addressLocality": "Paris"
+  }
+ },
+ "affiliation": {
+  "@type": "CollegeOrUniversity",
+  "name": "ENCG Kénitra",
+  "parentOrganization": {
+   "@type": "CollegeOrUniversity",
+   "name": "Université Ibn Tofaïl"
+  },
+  "department": {
+   "@type": "Organization",
+   "name": "LARCOGE"
+  }
+ },
+ "knowsAbout": [
+  "Generative AI",
+  "AI in Marketing",
+  "Digital Marketing",
+  "Marketing Analytics",
+  "Digital Trust"
+ ],
+ "description": "Marketing numérique, donnée, intelligence artificielle et recherche : un parcours guidé par l’usage réel plutôt que par l’effet de mode."
+}
+</script>
+<link rel="icon" href="data:,">
+<script>
+/* Avant le premier affichage : jour ou nuit (choix gardé en local, sinon la préférence du système), et jeu de textes
+   (celui du HTML par défaut ; un autre par ?texte=nom, fichier textes/nom.js). Un jeu autre que celui du HTML masque le contenu
+   le temps de le poser ; si rien ne démarre en quatre secondes, tout redevient visible. */
+(function () {
+  var racine = document.documentElement, lampe = null;
+  var nom = (new URLSearchParams(location.search).get('texte') || 'helium').replace(/[^a-z0-9-]/gi, '') || 'helium';
+  try { lampe = localStorage.getItem('tempo:lampe'); } catch (e) {}
+  if (lampe !== 'nuit' && lampe !== 'jour') lampe = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'nuit' : 'jour';
+  var nuit = lampe === 'nuit' ? ' nuit' : '';
+  racine.className = 'js' + nuit + (nom === 'helium' ? '' : ' attente-textes');
+  if (nom !== 'helium') document.write('<script src="textes/' + nom + '.js"><\/script>');
+  setTimeout(function () { if (!window.__tempo) racine.className = nuit; }, 4000);
+  /* Une ressource qui n'arrive pas (serveur occupé) est redemandée : une image, trois fois au plus ; pour un script ou la
+     feuille de style, la page se recharge, deux fois au plus par demi-minute. */
+  window.addEventListener('error', function (e) {
+    var el = e.target, balise = el && el.tagName;
+    if (balise === 'IMG' && el.src) {
+      var essai = +(el.getAttribute('data-essai') || 0) + 1;
+      if (essai > 3) return;
+      el.setAttribute('data-essai', essai);
+      setTimeout(function () { el.src = el.src.split('?')[0] + '?essai=' + essai; }, 250 * essai);
+    } else if (balise === 'SCRIPT' || balise === 'LINK') {
+      try {
+        var passes = JSON.parse(sessionStorage.getItem('tempo:reprise') || '[]').filter(function (t) { return Date.now() - t < 30000; });
+        if (passes.length >= 2) return;
+        passes.push(Date.now());
+        sessionStorage.setItem('tempo:reprise', JSON.stringify(passes));
+        setTimeout(function () { location.reload(); }, 250);
+      } catch (x) {}
+    }
+  }, true);
+})();
+</script>
+<link rel="stylesheet" href="css/tempo.css">
+<link rel="stylesheet" href="css/bureau.css">
+<link rel="stylesheet" href="css/fin.css">
+<script src="js/lampe-i.js" defer></script>
+<script src="js/tempo.js" defer></script>
+<script src="js/fil.js" defer></script>
+<script src="js/bureau.js" defer></script>
+<script src="js/fin.js" defer></script>
+</head>
+<body>
+
+<!-- textes:début (jeu par défaut, écrit par outils/textes-depuis-md.cjs : ne pas modifier ici) -->
+<div id="page">
+<main data-jeu="helium" data-retour="Bon retour. Vous étiez passé le {date}&#8239;: la page a gardé les sections que vous aviez ouvertes.">
+
+<header class="ouverture">
+<h1 data-ombre="Saad Hadd">Saad Hadd<span class="i">i</span></h1>
+<figure class="portrait"><img class="p-jour" src="img/portrait-jour.jpg" alt="Saad Haddi" width="800" height="800"><img class="p-nuit" data-src="img/portrait-nuit.jpg" alt="" aria-hidden="true" width="800" height="800"></figure>
+<p class="fonction">Marketing numérique, donnée, intelligence artificielle et recherche&#8239;: un parcours guidé par l’usage réel plutôt que par l’effet de&nbsp;mode.</p>
+</header>
+
+<section class="sujet" id="filconducteur" data-rev="1" data-d="1">
+<h2 class="ligne">Partir du&nbsp;terrain, relier les&nbsp;métiers et&nbsp;garder le&nbsp;sens&nbsp;avant l’outil.</h2>
+<div class="pli para"><div class="pli-fond">
+<p>Les outils ont changé d’un poste à l’autre, mais la boussole reste la même&#8239;: comprendre le problème avant de construire, apprendre le langage des métiers voisins et privilégier ce qui aide vraiment les équipes au quotidien.</p>
+</div></div>
+<div class="pli detail"><div class="pli-fond">
+<p>La valeur d’un projet tient rarement à la nouveauté technique seule. Elle vient du jugement humain, du contexte et de l’expérience vécue. J’essaie d’avancer avec simplicité et bienveillance&#8239;: tester par petits pas, partager ce qui fonctionne et ne pas perdre de vue pour qui l’on travaille.</p>
+</div></div>
+<div class="pli place" aria-hidden="true"><div class="pli-fond"></div></div>
+</section>
+
+<section class="sujet" id="parcours" data-rev="1" data-d="1">
+<h2 class="ligne">Un&nbsp;chemin construit par&nbsp;étapes, entre marketing, donnée, secteur associatif et&nbsp;IA.</h2>
+<div class="pli para"><div class="pli-fond">
+<p>Ce parcours n’est pas linéaire, et c’est ce qui m’a appris à faire dialoguer des univers différents. Chaque étape a apporté une lecture complémentaire&#8239;: la communication, la performance publicitaire, la structuration d’une équipe data et les réalités d’une organisation humanitaire.</p>
+</div></div>
+<div class="pli detail"><div class="pli-fond">
+<ul role="list" class="dates">
+<li class="sans-date"><span class="quoi">Formation&#8239;: ENCG Kénitra (marketing et action commerciale, 2009&#8288;–&#8288;2014), Master 2 à l’Université Grenoble Alpes (stratégies économiques du sport et du tourisme, 2014&#8288;–&#8288;2015) et Master 2 à l’IAE Nice (entrepreneuriat et événementiel sportif, 2015&#8288;–&#8288;2016).</span></li>
+<li><span class="quand">2017&#8288;–&#8288;2018</span> <span class="quoi">chargé webmarketing chez Ekela Marketing, après des débuts en communication et événementiel.</span></li>
+<li><span class="quand">2018&#8288;–&#8288;2022</span> <span class="quoi">premier passage chez Ad’s&nbsp;up Consulting, de consultant en acquisition payante à Team Leader, puis Head of Innovation pour créer et diriger le pôle&nbsp;Data.</span></li>
+<li><span class="quand">2023–début 2026</span> <span class="quoi">responsable digital au Secours Islamique France, à la tête d’une équipe pluridisciplinaire.</span></li>
+<li><span class="quand">Depuis 2026</span> <span class="quoi">retour chez Ad’s&nbsp;up Consulting comme Head of Innovation &amp;&nbsp;AI, et première année de doctorat en sciences de gestion.</span></li>
+</ul>
+</div></div>
+<div class="pli place" aria-hidden="true"><div class="pli-fond"></div></div>
+</section>
+
+<section class="sujet" id="aujourdhui" data-rev="1" data-d="1">
+<h2 class="ligne">Chez&nbsp;Ad’s&nbsp;up&nbsp;Consulting, mon&nbsp;rôle&nbsp;couvre l’innovation et&nbsp;l’IA&nbsp;sur&nbsp;l’ensemble des&nbsp;métiers.</h2>
+<div class="pli para"><div class="pli-fond">
+<p>Revenu en mars&nbsp;2026 et rattaché à la direction générale, j’interviens bien au-delà d’un seul levier. Le travail mêle conception de produits internes, conseil auprès des annonceurs, gouvernance technique et formation des équipes.</p>
+</div></div>
+<div class="pli detail"><div class="pli-fond">
+<ul role="list">
+<li>Plateformes et données&#8239;: outil interne de pilotage, analyse publicitaire et mesure d’audience, mesure d’incrémentalité et modélisation statistique des budgets&nbsp;média.</li>
+<li>Acquisition et contenus&#8239;: outillage créatif et éditorial, référencement et visibilité dans les moteurs conversationnels, recherche documentaire interne.</li>
+<li>Cadre et accompagnement&#8239;: avant-vente, ateliers clients, sécurité, maîtrise des coûts cloud et montée en compétence des équipes.</li>
+</ul>
+</div></div>
+<div class="pli place" aria-hidden="true"><div class="pli-fond"></div></div>
+</section>
+
+<section class="sujet" id="mafacondeconstruire" data-rev="1" data-d="1">
+<h2 class="ligne">Des&nbsp;règles fiables pour&nbsp;calculer et&nbsp;vérifier, l’IA&nbsp;pour&nbsp;éclairer et&nbsp;aider à&nbsp;décider.</h2>
+<div class="pli para"><div class="pli-fond">
+<p>Je préfère un outil simple et vérifiable à un système impressionnant mais fragile. Les calculs, les contrôles et les règles restent dans du code classique. Les modèles de langage interviennent ensuite pour comprendre le contexte, synthétiser et formuler des&nbsp;pistes.</p>
+</div></div>
+<div class="pli detail"><div class="pli-fond">
+<ul role="list">
+<li>Rester propriétaire de ses données et de ses méthodes, sans dépendre d’un seul fournisseur.</li>
+<li>Expérimenter tôt sur des cas concrets, vérifier les résultats avant d’élargir l’usage.</li>
+<li>Documenter et partager les méthodes pour que les équipes gagnent en autonomie.</li>
+</ul>
+</div></div>
+<div class="pli place" aria-hidden="true"><div class="pli-fond"></div></div>
+</section>
+
+<section class="sujet" id="quelquesconvictions" data-rev="1" data-d="1">
+<h2 class="ligne">La&nbsp;confiance repose sur&nbsp;le&nbsp;sens, l’honnêteté et&nbsp;le&nbsp;partage.</h2>
+<div class="pli para"><div class="pli-fond">
+<p>L’IA transforme nos façons de travailler, mais elle ne remplace ni le point de vue ni la responsabilité. Dans mon travail comme dans mes écrits, je défends une pratique lucide&#8239;: moins de bruit, plus d’expériences réelles.</p>
+</div></div>
+<div class="pli detail"><div class="pli-fond">
+<ul role="list">
+<li>Une analyse ou un texte perd sa valeur quand on n’y sent plus la personne derrière.</li>
+<li>Le savoir progresse lorsqu’on le partage au lieu de le garder&nbsp;fermé.</li>
+<li>On est tous le novice d’un autre expert&#8239;: l’humilité aide tout le monde à mieux apprendre.</li>
+</ul>
+</div></div>
+<div class="pli place" aria-hidden="true"><div class="pli-fond"></div></div>
+</section>
+
+<section class="sujet" id="recherche" data-rev="1" data-d="1">
+<h2 class="ligne">Depuis la&nbsp;rentrée 2026, je&nbsp;mène&nbsp;un&nbsp;doctorat en&nbsp;sciences de&nbsp;gestion.</h2>
+<div class="pli para"><div class="pli-fond">
+<p>Après une dizaine d’années sur le terrain, j’ai eu envie de prendre du recul grâce au cadre académique. Je suis inscrit en première année à l’ENCG Kénitra (Université Ibn Tofail), au Laboratoire de Recherche en Commerce et Gestion (LARCOGE), sous la direction du Pr&nbsp;Hatim Benyoussef.</p>
+</div></div>
+<div class="pli detail"><div class="pli-fond">
+<p>Mes recherches portent sur le thème général du marketing numérique, de la confiance et de l’intelligence artificielle. En octobre&nbsp;2026, j’ai aussi participé au comité d’organisation étudiants de la Conférence Internationale en Marketing et Distribution (CiMaD&nbsp;2026).</p>
+</div></div>
+<div class="pli place" aria-hidden="true"><div class="pli-fond"></div></div>
+</section>
+
+<section class="sujet" id="transmettre" data-rev="1" data-d="1">
+<h2 class="ligne">Rendre accessible ce&nbsp;que&nbsp;l’on&nbsp;pratique vraiment sur&nbsp;le&nbsp;terrain.</h2>
+<div class="pli para"><div class="pli-fond">
+<p>Un outil n’est utile que si les équipes se l’approprient sans jargon. J’anime des formations et des ateliers pratiques, et je conçois en parallèle des dispositifs de formation en ligne centrés sur la mise en situation.</p>
+</div></div>
+<div class="pli detail"><div class="pli-fond">
+<ul role="list">
+<li>Formations et ateliers pratiques en entreprise autour de l’IA, de la mesure et des méthodes de travail.</li>
+<li>Conception d’une plateforme de formation en ligne, de parcours interactifs et de vidéos pédagogiques.</li>
+<li>Partage régulier de réflexions sur l’usage concret de l’IA et la confiance.</li>
+<li>Langues de travail&#8239;: français, arabe et anglais.</li>
+</ul>
+</div></div>
+<div class="pli place" aria-hidden="true"><div class="pli-fond"></div></div>
+</section>
+
+<section class="contact" id="contact">
+<p class="ligne">Envie d’échanger sur&nbsp;la&nbsp;recherche, la&nbsp;donnée ou&nbsp;l’IA&nbsp;au&nbsp;travail&#8239;? Écrivez-moi.</p>
+<p class="ligne adresse"><span class="copie"><span>am.ca.tiu</span><i class="arobase"></i><span>iddah.daas</span></span></p>
+<div class="pli para"><div class="pli-fond">
+<p>Je lis volontiers les messages de chercheurs, de professionnels du marketing, de la donnée ou de l’IA, et de toute personne qui souhaite partager un retour d’expérience. Pour parler d’un sujet proche, poser une question ou simplement prendre contact, envoyez-moi quelques&nbsp;lignes.</p>
+</div></div>
+<figure class="bureau">
+<img class="bureau-jour" src="img/bureau-jour-1616.webp" srcset="img/bureau-jour-1010.webp 1010w, img/bureau-jour-1616.webp 1616w" sizes="(min-width: 1280px) 58vw, 100vw" width="1616" height="1104" alt="" loading="lazy" decoding="async">
+<img class="bureau-nuit" src="img/bureau-nuit-1616.webp" srcset="img/bureau-nuit-1010.webp 1010w, img/bureau-nuit-1616.webp 1616w" sizes="(min-width: 1280px) 58vw, 100vw" width="1616" height="1104" alt="" loading="lazy" decoding="async">
+<i class="bureau-lueur" aria-hidden="true"></i>
+<i class="bureau-voile" aria-hidden="true"></i>
+<button type="button" class="bureau-lampe" role="switch" aria-checked="false" aria-label="Mode nuit"><svg viewBox="380 402 180 198" aria-hidden="true" focusable="false"><path class="zone" d="M485.5 412.7Q488.0 404.0 497.0 403.6L521.0 402.4Q530.0 402.0 534.2 409.9L555.8 450.1Q560.0 458.0 557.4 466.6L554.6 475.4Q552.0 484.0 543.0 484.3L501.0 485.7Q492.0 486.0 487.7 478.1L484.3 471.9Q480.0 464.0 473.1 469.7L440.9 496.3Q434.0 502.0 433.7 511.0L432.3 559.0Q432.0 568.0 441.0 568.9L463.0 571.1Q472.0 572.0 472.6 581.0L473.4 591.0Q474.0 600.0 465.0 600.0L389.0 600.0Q380.0 600.0 380.0 591.0L380.0 579.0Q380.0 570.0 389.0 569.2L393.0 568.8Q402.0 568.0 401.4 559.0L398.6 519.0Q398.0 510.0 396.5 501.1L395.5 494.9Q394.0 486.0 401.5 481.0L404.5 479.0Q412.0 474.0 419.7 469.3L472.3 436.7Q480.0 432.0 482.5 423.3Z"/><path class="tour" d="M485.5 412.7Q488.0 404.0 497.0 403.6L521.0 402.4Q530.0 402.0 534.2 409.9L555.8 450.1Q560.0 458.0 557.4 466.6L554.6 475.4Q552.0 484.0 543.0 484.3L501.0 485.7Q492.0 486.0 487.7 478.1L484.3 471.9Q480.0 464.0 473.1 469.7L440.9 496.3Q434.0 502.0 433.7 511.0L432.3 559.0Q432.0 568.0 441.0 568.9L463.0 571.1Q472.0 572.0 472.6 581.0L473.4 591.0Q474.0 600.0 465.0 600.0L389.0 600.0Q380.0 600.0 380.0 591.0L380.0 579.0Q380.0 570.0 389.0 569.2L393.0 568.8Q402.0 568.0 401.4 559.0L398.6 519.0Q398.0 510.0 396.5 501.1L395.5 494.9Q394.0 486.0 401.5 481.0L404.5 479.0Q412.0 474.0 419.7 469.3L472.3 436.7Q480.0 432.0 482.5 423.3Z"/></svg></button>
+<svg class="bureau-encre" viewBox="0 0 1616 1104" aria-hidden="true" focusable="false">
+<g class="objet" data-objet="cafe" data-duree="3600">
+<path class="prise" d="M588 580H662V660H588Z"/>
+<path class="encre vapeur" pathLength="1" style="--i:0" d="M612 590C606 580 618 572 611 560C606 552 612 546 610 540"/>
+<path class="encre vapeur" pathLength="1" style="--i:1.4" d="M623 588C617 576 630 568 623 554C618 544 626 538 623 530"/>
+<path class="encre vapeur" pathLength="1" style="--i:2.8" d="M634 590C629 581 640 574 634 562C630 554 635 549 633 544"/>
+</g>
+</svg>
+</figure>
+<div class="signature" aria-hidden="true"></div>
+<i class="trait" aria-hidden="true"></i>
+</section>
+
+</main>
+
+<footer class="pied">
+<div class="pied-texte">
+<ul class="liens" role="list">
+<li><a href="https://scholar.google.com/citations?user=15R8fhkAAAAJ" rel="noopener"><svg class="ico" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path pathLength="1" d="M3.2 12.5 L16.3 6.1 L29.2 12 L16 18.7 L2.9 12.2"/><path pathLength="1" d="M8.4 15.4 C8.2 18 8.3 20.3 8.7 22.3 C12.6 26.2 19.7 26.1 23.5 22.2 C23.9 20 23.8 17.7 23.6 15.2"/><path pathLength="1" d="M29 12.4 C29.3 15 29.2 17.5 28.8 20.2 M28.8 20.2 L27.7 23.4 M28.8 20.2 L29.8 23.3"/></svg><span>Google Scholar</span></a></li>
+<li><a href="https://orcid.org/0009-0004-4608-4366" rel="noopener"><svg class="ico" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path pathLength="1" d="M17 3.2 C9 2.5 3 8.6 3.1 16.1 C3.2 23.6 9 29.1 16.2 28.9 C23.5 28.7 29 23 28.9 15.8 C28.8 8.9 23.6 3.6 15 3.4"/><path pathLength="1" d="M10.5 9.3 L10.6 9.4 M10.7 13.3 C10.9 16.4 10.6 19.5 10.8 22.7"/><path pathLength="1" d="M15.3 13 C15.5 16.3 15.2 19.5 15.3 22.8 M15 13.3 C18 13 20.4 13.1 22 14.4 C24.4 16.4 24.2 19.9 21.8 21.6 C20.1 22.8 17.7 22.7 15 22.5"/></svg><span>ORCID</span></a></li>
+<li><a href="https://github.com/saaduit" rel="noopener"><svg class="ico" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path pathLength="1" d="M12.6 23.7 C8 23 5.2 20.4 5.1 16.2 C5 13.9 5.8 12 7.3 10.5 C6.7 8.7 6.8 6.8 7.7 4.9 C9.7 5 11.4 5.8 12.9 7.1 C15 6.5 17.1 6.5 19.2 7.1 C20.7 5.8 22.4 5 24.3 4.9 C25.2 6.8 25.3 8.7 24.7 10.5 C26.2 12 27 13.9 26.9 16.2 C26.8 20.4 24 23 19.3 23.7"/><path pathLength="1" d="M19.3 23.5 C20.2 24.6 20.5 25.7 20.4 27 L20.5 29.7 M12.7 23.5 C11.9 24.4 11.6 25.4 11.6 26.5 L11.5 29.7"/><path pathLength="1" d="M11.7 26.9 C9.4 27.5 7.8 27 6.8 25.4 C6.2 24.4 5.5 23.8 4.4 23.5"/></svg><span>GitHub</span></a></li>
+<li><a href="https://www.linkedin.com/in/saadhaddi" rel="noopener"><svg class="ico" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path pathLength="1" d="M8.6 3.4 C13.4 3.1 19 3.2 24.6 3.5 C27.2 3.7 28.5 5 28.6 7.5 C28.9 13 28.9 19 28.6 24.5 C28.4 27.1 27.1 28.4 24.5 28.5 C19 28.8 13 28.8 7.5 28.5 C4.9 28.3 3.6 27 3.5 24.5 C3.2 19 3.2 13 3.5 7.6 C3.7 5.2 4.8 4 7 3.7"/><path pathLength="1" d="M9.9 9.3 L10 9.4 M10 13.5 C10.2 16.6 9.9 19.7 10.1 22.9"/><path pathLength="1" d="M15 13.4 C15.2 16.6 14.9 19.7 15.1 22.9 M15 17.4 C15.4 14.6 17.4 13.2 19.6 13.6 C21.6 14 22.5 15.6 22.5 17.8 C22.5 19.5 22.4 21.2 22.6 22.9"/></svg><span>LinkedIn</span></a></li>
+</ul>
+</div>
+</footer>
+</div>
+<!-- textes:fin -->
+
+</body>
+</html>
