@@ -1,0 +1,379 @@
+/* L'écran de l'ordinateur, dans le dessin du bureau (js/ecran.js). Une seule idée : la mise au point.
+   Une conviction à la fois est nette ; les autres sont là, derrière, floues, comme hors du champ d'un objectif. Passer à
+   la suivante, c'est refaire le point : celle qu'on lisait recule et se brouille, la suivante avance et devient nette.
+   Ce qui est net suit la règle des phrases de la page : étroit et gras tant qu'on ne le lit pas, large et léger quand on
+   le lit.
+   Petit écran (dans le dessin) : le titre, une forme courte nette, deux autres floues ; le point change tout seul,
+   lentement. Un clic : l'écran s'agrandit depuis sa place dans le dessin. Écran agrandi : la même scène, que le lecteur
+   mène (clic, molette, flèches, doigt, ou les anneaux du fil, en bas, qui se remplissent quand un élément a été lu).
+   L'intérieur de l'écran est vidé dans les deux dessins par outils/bureau-objets.py, qui donne aussi ses pourcentages. */
+
+.bureau-ecran {
+  position: absolute;
+  left: 56.0025%;
+  top: 34.7826%;
+  width: 18.5644%;
+  height: 13.4964%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--encre);
+  font: inherit;
+  overflow: hidden;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: opacity .9s ease;
+}
+html:not(.js) .bureau-ecran, .ecran-a-plat .bureau-ecran { display: none; }
+.js .bureau:not(.pris) .bureau-ecran { opacity: 0; pointer-events: none; transition: none; }
+.bureau-ecran:focus { outline: none; }
+.bureau-ecran:focus-visible { outline: 2px solid var(--fil); outline-offset: 5px; border-radius: 1px; }
+
+/* Le contenu est composé dans le repère de la feuille (300 × 149), puis mis à l'échelle du dessin (--u, posé par le script). */
+.ecran-vue {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+  width: 300px;
+  height: 149px;
+  transform-origin: 0 0;
+  transform: scale(var(--u, .44));
+  text-align: left;
+  transition: opacity .2s ease;
+}
+.bureau-ecran.ouvert .ecran-vue { opacity: 0; }
+.ecran-titre {
+  position: absolute;
+  left: 16px;
+  top: 14px;
+  color: var(--fil);
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
+  font-size: 19px;
+  font-weight: 620;
+  font-stretch: 80%;
+  letter-spacing: .1em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.ecran-ouvre {
+  position: absolute;
+  right: 13px;
+  top: 12px;
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+  transition: transform .3s cubic-bezier(.3, 1.4, .5, 1);
+}
+.ecran-ouvre path { fill: none; stroke: var(--gris); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: stroke .2s ease; }
+.bureau-ecran:hover .ecran-ouvre, .bureau-ecran:focus-visible .ecran-ouvre { transform: scale(1.22); }
+.bureau-ecran:hover .ecran-ouvre path, .bureau-ecran:focus-visible .ecran-ouvre path { stroke: var(--fil); }
+
+/* La petite scène. Chaque forme courte est un bloc ; sa classe dit où elle est : nette, la suivante (floue, en bas à
+   droite), la précédente (plus floue, en bas à gauche), ou hors champ. Le script ne fait que changer les classes. */
+.ecran-defile {
+  position: absolute;
+  left: 16px;
+  top: 50px;
+  width: 268px;
+  height: 99px;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
+  font-size: 27px;
+  font-variation-settings: "opsz" 96;
+  letter-spacing: -.02em;
+  line-height: 1.1;
+}
+.mini {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 268px;
+  transform-origin: 0 0;
+  transform: translate(214px, 104px) scale(.4);
+  filter: blur(4.5px);
+  opacity: 0;
+  font-weight: 680;
+  font-stretch: 77%;
+  text-wrap: balance;
+  transition: transform 1.6s cubic-bezier(.36, 0, .18, 1), filter 1.6s cubic-bezier(.36, 0, .18, 1), opacity 1.6s ease, font-weight 1.6s cubic-bezier(.36, 0, .18, 1), font-stretch 1.6s cubic-bezier(.36, 0, .18, 1);
+}
+.mini.apres { transform: translate(148px, 70px) scale(.6); filter: blur(2.3px); opacity: .36; }
+.mini.net { transform: none; filter: blur(0); opacity: 1; font-weight: 430; font-stretch: 100%; }
+.mini.avant { transform: translate(-30px, 78px) scale(.5); filter: blur(3.2px); opacity: .2; }
+.mini.passe { transform: translate(-96px, 108px) scale(.36); }
+/* Une ligne figée par le script (coupes de l'état le plus large). */
+.coupe { display: block; white-space: nowrap; }
+.ecran-defile.mesure .mini, .ecran-mur.mesure .court { font-weight: 430 !important; font-stretch: 100% !important; transition: none !important; }
+
+/* ---------- L'écran agrandi : une boîte de dialogue, au trait du dessin (le bas du cadre est plus épais, comme celui de
+   l'écran dessiné), sur le papier de la page. ---------- */
+.ecran {
+  --cadre: var(--gris);
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(94vw, 1320px);
+  height: min(88vh, 740px);
+  height: min(88dvh, 740px);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 2px solid var(--cadre);
+  border-bottom-width: 11px;
+  border-radius: 6px;
+  background-color: var(--papier);
+  background-image: var(--grain, none);
+  background-size: 200px 200px;
+  color: var(--encre);
+  overflow: hidden;
+  transform-origin: 0 0;
+}
+html.nuit .ecran { --cadre: #BDAE8C; }
+.ecran[open] { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; }
+.ecran::backdrop { background: rgba(236, 237, 233, .8); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+html.nuit .ecran::backdrop { background: rgba(11, 13, 20, .82); }
+@keyframes ecran-voile { from { opacity: 0; } }
+@keyframes ecran-voile-part { to { opacity: 0; } }
+.ecran[open]::backdrop { animation: ecran-voile .42s ease both; }
+.ecran.part::backdrop { animation: ecran-voile-part .36s ease forwards; }
+
+.ecran-tete {
+  display: flex;
+  align-items: center;
+  gap: 1.1em;
+  padding: clamp(12px, 2vh, 20px) clamp(10px, 1.6vw, 22px) clamp(4px, 1vh, 10px) clamp(20px, 2.8vw, 40px);
+  color: var(--fil);
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
+  font-size: clamp(15px, 1.2vw, 18px);
+  font-weight: 620;
+  font-stretch: 80%;
+  letter-spacing: .1em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.ecran-tete h2 { font: inherit; letter-spacing: inherit; }
+.ecran-rang { font-variant-numeric: tabular-nums; }
+.ecran-ferme {
+  flex: none;
+  width: 46px;
+  height: 46px;
+  margin: 0 0 0 auto;
+  padding: 12px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ecran-ferme svg { display: block; width: 100%; height: 100%; overflow: visible; transition: transform .3s cubic-bezier(.3, 1.4, .5, 1); }
+.ecran-ferme path { fill: none; stroke: var(--encre); stroke-width: 1.7; stroke-linecap: round; transition: stroke .2s ease; }
+.ecran-ferme:hover svg, .ecran-ferme:focus-visible svg { transform: rotate(90deg); }
+.ecran-ferme:hover path, .ecran-ferme:focus-visible path { stroke: var(--fil); }
+.ecran-ferme:focus { outline: none; }
+.ecran-ferme:focus-visible { outline: 1.5px solid var(--fil); outline-offset: -4px; }
+
+/* Le contenu, tel qu'il se lit sans la scène (sans JavaScript, sans boîte de dialogue, à l'impression) : une liste. */
+.ecran-corps { padding: clamp(10px, 2.2vh, 26px) clamp(20px, 2.8vw, 40px) 40px; }
+.ecran-corps:focus { outline: none; }
+.ecran-mur { margin: 0; padding: 0; list-style: none; columns: 3; column-gap: clamp(30px, 3.6vw, 60px); }
+.idee { margin: 0 0 clamp(26px, 4.2vh, 40px); padding: 0; break-inside: avoid; -webkit-column-break-inside: avoid; }
+.idee p { margin: 0; }
+.idee .court {
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
+  font-size: clamp(23px, 1.25vw + 10px, 31px);
+  font-weight: 430;
+  font-variation-settings: "opsz" 96;
+  letter-spacing: -.028em;
+  line-height: 1.06;
+  text-wrap: balance;
+}
+.idee .long { margin-top: .6em; color: var(--gris); font-size: 15.5px; line-height: 1.5; text-wrap: pretty; }
+.idee blockquote { margin: 0; padding: 0; }
+/* Avant une citation, une phrase du rédacteur peut dire d'où elle vient : en petit, à l'encre grise. */
+.idee .contexte { margin-bottom: .55em; color: var(--gris); font-size: 15.5px; line-height: 1.5; text-wrap: pretty; }
+.idee.citation blockquote p {
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
+  font-size: clamp(17px, .5vw + 12px, 20px);
+  font-weight: 400;
+  font-variation-settings: "opsz" 24;
+  letter-spacing: -.012em;
+  line-height: 1.34;
+  text-wrap: pretty;
+}
+.idee.citation blockquote p::before { content: "«\202F"; color: var(--fil); font-weight: 600; }
+.idee.citation blockquote p::after { content: "\202F»"; color: var(--fil); font-weight: 600; }
+
+/* ---------- La scène (classe posée par le script). Chaque élément est un bloc posé par le script : sa place (--x, --y),
+   sa taille (--s), son flou (--b), son encre (--a). L'élément net est au milieu, à sa taille ; les autres sont petits,
+   flous et pâles, autour. --p : sa profondeur, pour le léger écart que donne le pointeur (--px, --py sur la liste). ---------- */
+.ecran.scene .ecran-corps { position: relative; padding: 0; overflow: hidden; overflow: clip; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.ecran.scene .ecran-mur { position: absolute; inset: 0; columns: auto; }
+.ecran.scene .idee {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: min(780px, 86%);
+  margin: 0;
+  transform-origin: 0 0;
+  transform: translate(var(--x, 0px), var(--y, 0px)) scale(var(--s, .2));
+  translate: calc(var(--px, 0px) * var(--p, 0)) calc(var(--py, 0px) * var(--p, 0));
+  filter: blur(var(--b, 8px));
+  opacity: var(--a, 0);
+  pointer-events: none;
+  visibility: hidden;            /* hors du champ : pas rendu ; il le devient au moment d'y entrer, et cesse de l'être une fois sorti */
+  transition: transform 1.15s cubic-bezier(.36, 0, .18, 1), filter 1.15s cubic-bezier(.36, 0, .18, 1), opacity 1.15s ease, visibility 0s linear 1.15s;
+}
+.ecran.scene .idee.champ {
+  visibility: visible;
+  transition: transform 1.15s cubic-bezier(.36, 0, .18, 1), filter 1.15s cubic-bezier(.36, 0, .18, 1), opacity 1.15s ease, visibility 0s;
+  will-change: transform, filter, opacity;
+}
+.ecran.scene .idee > * { pointer-events: auto; }
+.ecran.scene .idee.net { z-index: 2; }
+.ecran.scene .idee.net > * { cursor: text; -webkit-user-select: text; user-select: text; }
+.ecran.scene .idee:not(.net) .long, .ecran.scene .idee:not(.net) .contexte { pointer-events: none; }
+.ecran.scene.fige .idee, .ecran.scene.fige .court, .ecran.scene.fige .long, .ecran.scene.fige .contexte { transition: none !important; }
+
+.ecran.scene .idee .court {
+  font-size: clamp(30px, min(4.4vw, 8.4vh), 64px);
+  font-weight: 680;
+  font-stretch: 77%;
+  letter-spacing: -.032em;
+  line-height: 1.03;
+  transition: font-weight 1.15s cubic-bezier(.36, 0, .18, 1), font-stretch 1.15s cubic-bezier(.36, 0, .18, 1);
+}
+.ecran.scene .idee.net .court { font-weight: 430; font-stretch: 100%; }
+.ecran.scene .idee .long {
+  max-width: 35em;
+  margin-top: 1.15em;
+  color: var(--encre);
+  font-size: clamp(16px, min(1.25vw, 2.6vh), 19px);
+  line-height: 1.56;
+  opacity: 0;
+  filter: blur(7px);
+  transition: opacity .35s ease, filter .35s ease;
+}
+.ecran.scene .idee.net .long { opacity: 1; filter: blur(0); transition: opacity .8s ease .5s, filter .8s ease .5s; }
+.ecran.scene .idee .contexte {
+  max-width: 35em;
+  margin-bottom: 1.05em;
+  font-size: clamp(16px, min(1.25vw, 2.6vh), 19px);
+  line-height: 1.56;
+  opacity: 0;
+  filter: blur(7px);
+  transition: opacity .35s ease, filter .35s ease;
+}
+.ecran.scene .idee.net .contexte { opacity: 1; filter: blur(0); transition: opacity .8s ease .35s, filter .8s ease .35s; }
+.ecran.scene .idee.citation blockquote p {
+  font-size: clamp(23px, min(2.9vw, 5.6vh), 41px);
+  font-variation-settings: "opsz" 96;
+  letter-spacing: -.024em;
+  line-height: 1.2;
+}
+
+/* Le fil et ses anneaux, en bas : un anneau par élément, comme dans les listes de la page. Il se remplit quand l'élément
+   a été lu ; celui qu'on lit est plus gros. Aux deux bouts, une flèche. */
+.ecran-fil { display: flex; align-items: center; gap: 6px; padding: 0 clamp(8px, 1.6vw, 24px) clamp(8px, 1.6vh, 16px); }
+.ecran-anneaux { position: relative; flex: 1; display: flex; justify-content: space-between; min-width: 0; max-width: 860px; margin: 0 auto; }
+.ecran-anneaux::before { content: ""; position: absolute; left: 10px; right: 10px; top: 50%; border-top: 1.25px solid var(--fil); opacity: .55; }
+.anneau, .ecran-pas {
+  position: relative;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.anneau { flex: 1 1 0; min-width: 0; max-width: 22px; height: 34px; }
+.anneau::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  box-sizing: border-box;
+  width: min(9px, 68%);          /* nombreux, les anneaux rapetissent avec la place */
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 1.25px solid var(--fil);
+  border-radius: 50%;
+  background: var(--papier);
+  transition: transform .5s cubic-bezier(.3, 1.3, .5, 1), background-color .5s ease;
+}
+.anneau.lu::before { background: var(--fil); }
+.anneau.ici::before { transform: scale(1.75); background: var(--fil); }
+.anneau:hover::before { transform: scale(1.4); }
+.anneau.ici:hover::before { transform: scale(1.75); }
+.anneau:focus, .ecran-pas:focus { outline: none; }
+.anneau:focus-visible, .ecran-pas:focus-visible { outline: 1.5px solid var(--fil); outline-offset: -3px; border-radius: 6px; }
+.ecran-pas { width: 44px; height: 44px; padding: 12px; }
+.ecran-pas svg { display: block; width: 100%; height: 100%; overflow: visible; transition: transform .3s cubic-bezier(.3, 1.4, .5, 1); }
+.ecran-pas path { fill: none; stroke: var(--encre); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: stroke .2s ease; }
+.ecran-pas:hover path, .ecran-pas:focus-visible path { stroke: var(--fil); }
+.ecran-pas.suivant:hover svg { transform: translateX(3px); }
+.ecran-pas.precedent:hover svg { transform: translateX(-3px); }
+
+/* À l'ouverture, le cadre grandit seul ; la scène prend ensuite, floue puis nette. */
+@keyframes ecran-prend { from { opacity: 0; filter: blur(8px); } }
+.ecran.vient .ecran-tete, .ecran.vient .ecran-fil { animation: ecran-prend .5s ease .26s both; }
+.ecran.vient .ecran-corps { animation: ecran-prend .8s ease .26s both; }
+.ecran.part .ecran-tete, .ecran.part .ecran-corps, .ecran.part .ecran-fil { opacity: 0; transition: opacity .14s ease; }
+
+@media (max-width: 1040px) {
+  .ecran-mur { columns: 2; }
+}
+@media (max-width: 680px) {
+  .ecran { width: calc(100vw - 16px); height: calc(100vh - 16px); height: calc(100dvh - 16px); border-bottom-width: 8px; }
+  .ecran-mur { columns: 1; }
+  .ecran-pas { display: none; }
+  .ecran-fil { padding-left: 12px; padding-right: 12px; }
+  .anneau { height: 40px; }
+  .ecran.scene .idee .court { font-size: clamp(30px, 9vw, 40px); }
+  .ecran.scene .idee.citation blockquote p { font-size: clamp(22px, 6.4vw, 28px); }
+}
+@media (max-height: 520px) {
+  .ecran { height: calc(100vh - 12px); height: calc(100dvh - 12px); border-bottom-width: 6px; }
+  .anneau { height: 28px; }
+  .ecran-pas { width: 36px; height: 36px; padding: 9px; }
+}
+
+/* Sans JavaScript (ou sans boîte de dialogue) : l'écran ne s'ouvre pas ; son contenu se lit à la suite du contact. */
+html:not(.js) .ecran, .ecran-a-plat .ecran {
+  display: block;
+  position: static;
+  width: auto;
+  height: auto;
+  margin: var(--blanc) var(--marge-d) 0 var(--marge);
+  border: 0;
+  background: none;
+  overflow: visible;
+}
+html:not(.js) .ecran-tete, .ecran-a-plat .ecran-tete { padding: 0 0 1.2em; }
+html:not(.js) .ecran-ferme, .ecran-a-plat .ecran-ferme { display: none; }
+html:not(.js) .ecran-corps, .ecran-a-plat .ecran-corps { padding: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .bureau-ecran, .ecran-vue, .ecran-ouvre, .ecran-ferme svg, .ecran-pas svg, .anneau::before, .mini { transition: none; }
+  .ecran[open]::backdrop, .ecran.vient .ecran-tete, .ecran.vient .ecran-corps, .ecran.vient .ecran-fil { animation: none; }
+  .ecran.scene .idee, .ecran.scene .idee .court, .ecran.scene .idee .long, .ecran.scene .idee.net .long, .ecran.scene .idee .contexte, .ecran.scene .idee.net .contexte { transition: none; }
+}
+@media print {
+  .bureau-ecran, .ecran-ferme, .ecran-fil { display: none; }
+  .ecran { display: block; position: static; width: auto; height: auto; border: 0; }
+  .ecran.scene .ecran-corps { overflow: visible; }
+  .ecran.scene .ecran-mur { position: static; }
+  .ecran.scene .idee { position: static; width: auto; margin-bottom: 1.6em; transform: none; translate: none; filter: none; opacity: 1; visibility: visible; }
+  .ecran.scene .idee .long, .ecran.scene .idee .contexte { opacity: 1; filter: none; }
+}

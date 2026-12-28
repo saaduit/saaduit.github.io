@@ -1,9 +1,18 @@
-/* Tempo. Une feuille de papier, de l'encre, une lampe, un fil. Une seule famille : Figtree variable (axe de graisse). */
+/* Tempo. Une feuille de papier, de l'encre, une lampe, un fil. Deux familles variables : Figtree (le nom, dont le « i » porte
+   la lampe, et le texte courant) et Bricolage Grotesque (les phrases : axes de graisse et de largeur). */
 
 @font-face {
   font-family: "Figtree";
   src: url("../polices/figtree.woff2") format("woff2");
   font-weight: 300 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("../polices/bricolage-grotesque.woff2") format("woff2");
+  font-weight: 300 800;
+  font-stretch: 75% 100%;
   font-style: normal;
   font-display: swap;
 }
@@ -391,27 +400,51 @@ html.nuit.avec-lampe h1::after { opacity: var(--lampe-force, 0); }
 .fonction, .regle { max-width: min(var(--colonne), var(--a-cote, 100vw)); text-wrap: pretty; }
 .fonction {
   margin-top: .95em;
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
   font-size: var(--corps-chapeau);
+  font-weight: 440;
   line-height: 1.36;
-  letter-spacing: -.012em;
+  letter-spacing: -.016em;
   max-width: min(var(--colonne), 23.5em, var(--a-cote, 100vw));
 }
 .regle { margin-top: .9em; color: var(--gris); }
 
-/* Les phrases des sujets. Fermée : grand corps, réglé sur la longueur de la phrase (--ech, posé par le script).
-   Ouverte : la même coupe, la même graisse, en corps réduit. Entre les deux, --t va de 0 à 1 avec le texte qui se déroule
-   (posé par le script). État par défaut (sans JavaScript) : celui d'un document ouvert. */
+/* Les phrases des sujets, en Bricolage Grotesque. Fermée : grand corps, réglé sur la longueur de la phrase (--ech, posé par
+   le script), étroite et grasse. Ouverte : les mêmes coupes en corps réduit ; la phrase s'est élargie et allégée avec le
+   texte qui se déroule (--t, de 0 à 1, posé par le script). État par défaut (sans JavaScript) : celui d'un document ouvert. */
 
 .ligne {
   --grand: calc(var(--corps-ligne) * var(--ech, 1));
   /* Jamais plus grand que la phrase fermée : ses coupes sont gardées, elles doivent tenir dans la colonne. */
   --serre: min(var(--grand), clamp(19px, calc(var(--grand) * var(--reduit)), var(--corps-serre)));
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
   font-size: calc(var(--grand) + (var(--serre) - var(--grand)) * var(--t, 1));
   line-height: calc(1.08 + .12 * var(--t, 1));
-  font-weight: 450;
-  letter-spacing: -.02em;
+  font-weight: calc(660 - 250 * var(--t, 1));
+  font-stretch: calc(80% + 20% * var(--t, 1));
+  font-variation-settings: "opsz" 96;
+  letter-spacing: -.03em;
   max-width: var(--colonne);
   text-wrap: balance;
+}
+.sujet .ligne { --grand: calc(var(--corps-ligne) * 1.08 * var(--ech, 1)); line-height: calc(1.02 + .16 * var(--t, 1)); }
+.contact .adresse { font-weight: 560; font-stretch: 86%; }
+
+/* Chaque sujet porte son numéro et son nom (ceux du rédacteur), à l'encre du fil, au-dessus de sa phrase. */
+main { counter-reset: sujet; }
+.sujet { counter-increment: sujet; }
+.sujet::before {
+  content: counter(sujet, decimal-leading-zero) "\2003" attr(data-titre);
+  display: block;
+  margin-bottom: .75em;
+  color: var(--fil);
+  font-family: "Bricolage Grotesque", "Figtree", sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  font-stretch: 80%;
+  letter-spacing: .1em;
+  line-height: 1.2;
+  text-transform: uppercase;
 }
 
 .js .sujet[data-d="1"], .contact { --t: 0; }
