@@ -17,12 +17,10 @@
     VITE: [1.2, 2.4],    // vitesse de défilement, en hauteurs d'écran par seconde : au-dessus de la première l'ouverture se hâte, au-dessus de la seconde elle est immédiate
     ARRIVEE: 500,        // à l'arrivée, un sujet déjà dans la zone s'ouvre une fois le nom et le fil posés
     LISSAGE: 90,         // constante de temps du lissage de la vitesse
-    VISITE: 30 * 60 * 1000, // au-delà, un nouveau chargement est un retour
     PENCHE: 15,          // inclinaison du téléphone, en degrés, qui porte la lumière presque à son plus grand écart
     SUIT: 8,             // raideur de la lumière qui suit la main, en radians par seconde (amortissement critique)
     REPOS: 5000          // tenu sans bouger, le téléphone fait de sa nouvelle pose le repos : constante de temps
   };
-  var CLE = 'tempo:lecture:v3';
   var INCLINAISON_IPHONE = true;   // false : sur iPhone, l'accord du capteur d'inclinaison n'est jamais demandé
 
   /* Jeu de textes : celui du HTML par défaut ; un autre, chargé par ?texte=nom, le remplace avant tout calcul. */
@@ -32,7 +30,7 @@
 
   var sujets = [].map.call(document.querySelectorAll('.sujet'), function (el) {
     return {
-      el: el, id: el.id, rev: +el.getAttribute('data-rev') || 1,
+      el: el, id: el.id,
       ligne: el.querySelector('.ligne'), para: el.querySelector('.para'), detail: el.querySelector('.detail'), place: el.querySelector('.place'),
       items: [].slice.call(el.querySelectorAll('.detail li')), itemsLus: 0,
       blocs: [el.querySelector('.para'), el.querySelector('.detail')], titre: true,
@@ -45,7 +43,7 @@
   var Tempo = window.Tempo = {
     R: R, sujets: sujets, contact: contact, reduit: mouvementReduit, requete: requete,
     rythme: { vitesse: 0, lent: 1, H: window.innerHeight, aDefile: false },
-    mouvement: 0, retour: null, fil: null
+    mouvement: 0, fil: null
   };
 
   /* ---------- Lignes : chaque bloc de texte est figé ligne par ligne, tel que le navigateur l'a composé. ---------- */
@@ -164,88 +162,9 @@
     if (Tempo.fil) Tempo.fil.refaire();
   }
 
-  /* ---------- Mémoire locale : sujets lus, date, tracé de la ligne. Rien ne quitte le navigateur. ---------- */
-
-  function jourISO(date) {
-    return date.getFullYear() + '-' + ('0' + (date.getMonth() + 1)).slice(-2) + '-' + ('0' + date.getDate()).slice(-2);
-  }
-
-  function dateEnClair(iso) {
-    var p = iso.split('-').map(Number);
-    var mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-    return (p[2] === 1 ? '1er' : p[2]) + '\u00a0' + mois[p[1] - 1] + '\u00a0' + p[0];
-  }
-
-  var simulation = requete.get('retour') === '1';
-  var memoire = null;
-
-  function lireMemoire() {
-    if (requete.get('oubli') === '1') { try { localStorage.removeItem(CLE); } catch (e) {} return null; }
-    if (simulation) {
-      var avant = new Date(Date.now() - 14 * 24 * 3600 * 1000);
-      // Visite simulée : les trois premiers sujets ouverts, le dernier ouvert dans une version antérieure, toute la page parcourue.
-      var lus = {}, rythmes = ['5555', '13579753', '975312468', '2233445566', '864213', '1357', '97531', '2468'];
-      sujets.forEach(function (s, i) { if (i < 3) lus[s.id] = s.rev; });
-      lus[sujets[sujets.length - 1].id] = 0;
-      var elements = {};
-      sujets.forEach(function (s, i) { if (i < 3) elements[s.id] = i === 2 ? 2 : s.items.length; });
-      return { jour: jourISO(avant), t: avant.getTime(), lus: lus, items: elements, fil: { pos: 99, lent: rythmes.slice(0, sujets.length + 1) } };
-    }
-    try {
-      var m = JSON.parse(localStorage.getItem(CLE));
-      return m && m.lus && m.jour ? m : null;
-    } catch (e) { return null; }
-  }
-
-  var aEcrire = false;
-  function enregistrer() {
-    if (simulation || !aEcrire) return;
-    aEcrire = false;
-    try {
-      var m = memoire || { lus: {} };
-      m.jour = jourISO(new Date());
-      m.t = Date.now();
-      m.items = m.items || {};
-      sujets.forEach(function (s) { if (s.itemsLus) m.items[s.id] = Math.max(m.items[s.id] || 0, s.itemsLus); });
-      if (Tempo.fil) m.fil = Tempo.fil.trace();
-      memoire = m;
-      localStorage.setItem(CLE, JSON.stringify(m));
-    } catch (e) {}
-  }
-  Tempo.aEcrire = function () { aEcrire = true; };
-
-  function noterLu(o) {
-    if (!memoire) memoire = { lus: {} };
-    if (o === suite) memoire.contact = true; else memoire.lus[o.id] = o.rev;
-    aEcrire = true;
-    enregistrer();
-  }
-
-  function appliquerRetour() {
-    memoire = lireMemoire();
-    if (!memoire || Date.now() - memoire.t < R.VISITE) return;
-    Tempo.retour = { jour: memoire.jour, fil: memoire.fil || null };
-    sujets.forEach(function (s) {
-      if (!(s.id in memoire.lus)) return;
-      // Sujet ouvert à la visite précédente : il l'est déjà, sans mouvement. Modifié depuis : fermé, sa phrase à l'encre fraîche.
-      if (memoire.lus[s.id] === s.rev) ouvrir(s, 0, false); else s.el.classList.add('change');
-    });
-    if (memoire.contact) ouvrir(suite, 0, false);
-    // Les éléments de détail déjà passés sous les yeux gardent leur anneau plein.
-    sujets.forEach(function (s) {
-      var n = memoire.items && memoire.lus[s.id] === s.rev ? (memoire.items[s.id] || 0) : 0;
-      for (var i = 0; i < n && i < s.items.length; i++) s.items[i].classList.add('lu');
-      s.itemsLus = Math.min(n, s.items.length);
-    });
-    // La mention de retour vient du jeu de textes ; la date est celle de la visite précédente, en toutes lettres.
-    var mention = document.querySelector('main').getAttribute('data-retour'), chapeau = document.querySelector('.fonction');
-    if (mention && chapeau) {
-      var regle = document.createElement('p');
-      regle.className = 'regle retour';
-      regle.textContent = mention.replace('{date}', dateEnClair(memoire.jour));
-      chapeau.parentNode.insertBefore(regle, chapeau.nextSibling);
-    }
-  }
+  /* ---------- Chaque visite est neuve : la page ne retient pas ce qui a été lu, tout se rejoue. Seul le choix du jour
+     ou de la nuit est gardé. La trace des versions précédentes de la page est retirée du navigateur. ---------- */
+  try { localStorage.removeItem('tempo:lecture:v3'); } catch (e) {}
 
   /* ---------- Ouverture au passage. Dès que la phrase d'un sujet entre dans la zone de lecture, le sujet se déroule
      d'un seul mouvement : la phrase se resserre, le paragraphe vient, puis le détail, sans arrêt. Le croquis suit la même
@@ -302,19 +221,16 @@
     o.av = 1;
     var blocs = o.blocs;
     setTimeout(function () { blocs.forEach(function (b) { b.classList.remove('arrive'); }); }, DUREE_ENCRE + 300);
-    noterLu(o);
   }
 
   function ouvrir(o, t, anime) {
     if (o.d !== 1) return;
     var avant = ancrageNatif ? 0 : o.el.offsetHeight;
-    o.el.classList.remove('change');
     poserEtat(o, 3);   // l'état d'arrivée, lu sans être peint
     if (!anime || mouvementReduit.matches) {
       o.av = 1;
       // Au-dessus de l'écran : ce qui est à l'écran ne bouge pas.
       if (!ancrageNatif && o.el.getBoundingClientRect().bottom <= 0) window.scrollBy(0, o.el.offsetHeight - avant);
-      if (anime) noterLu(o);
       return;
     }
     o.h = o.blocs.map(function (b) { return b.firstElementChild.offsetHeight; });
@@ -370,11 +286,11 @@
       if (sujets[i].d !== 1) continue;
       r = sujets[i].el.getBoundingClientRect();
       if (r.top > zone) break;
-      if (r.bottom <= 0 || file) { ouvrir(sujets[i], t, false); noterLu(sujets[i]); } else if (pret) ouvrir(sujets[i], t, true);
+      if (r.bottom <= 0 || file) ouvrir(sujets[i], t, false); else if (pret) ouvrir(sujets[i], t, true);
     }
     if (suite.d === 1 && i === sujets.length) {
       r = contact.getBoundingClientRect();
-      if (r.top <= zone && (pret || file)) { ouvrir(suite, t, !file); if (file) noterLu(suite); }
+      if (r.top <= zone && (pret || file)) ouvrir(suite, t, !file);
     }
     // Les anneaux de liste se remplissent quand leur élément passe sous les yeux.
     var yeux = (auBas ? 1 : R.YEUX) * H;
@@ -388,7 +304,6 @@
         element.classList.add('lu');
         element.__tLu = t;
         s.itemsLus++;
-        aEcrire = true;
       }
     }
   }
@@ -400,7 +315,7 @@
     if (cible === 'INPUT' || cible === 'TEXTAREA' || cible === 'SELECT') return;
     while (enCours.length) finir(enCours.pop());   // ce qui se déroulait finit d'un coup : rien ne pousse plus le bas de la page
     Tempo.mouvement = 0;
-    sujets.concat([suite]).forEach(function (o) { if (o.d === 1) { ouvrir(o, performance.now(), false); noterLu(o); } });
+    sujets.concat([suite]).forEach(function (o) { if (o.d === 1) ouvrir(o, performance.now(), false); });
   });
 
   function battre(t) {
@@ -710,7 +625,6 @@
   /* ---------- Démarrage ---------- */
 
   function demarrer() {
-    appliquerRetour();
     // Mouvement réduit : tout est ouvert d'emblée.
     if (mouvementReduit.matches) { sujets.forEach(function (s) { ouvrir(s, 0, false); }); ouvrir(suite, 0, false); }
     toutDecouper();
@@ -730,9 +644,6 @@
       cancelAnimationFrame(attente);
       attente = requestAnimationFrame(toutDecouper);
     });
-    setInterval(enregistrer, 1500);
-    window.addEventListener('pagehide', enregistrer);
-    document.addEventListener('visibilitychange', function () { if (document.hidden) enregistrer(); });
     requestAnimationFrame(battre);
   }
 
@@ -740,7 +651,7 @@
   window.__tempoEtat = function () {
     return {
       sujets: sujets.map(function (s) { return { id: s.id, d: s.d, av: +s.av.toFixed(4), duree: Math.round(s.duree || 0) }; }),
-      contact: suite.d, vitesse: Math.round(rythme.vitesse), retour: !!Tempo.retour, zone: R.ZONE, yeux: R.YEUX,
+      contact: suite.d, vitesse: Math.round(rythme.vitesse), zone: R.ZONE, yeux: R.YEUX,
       main: { x: +main.x.toFixed(4), y: +main.y.toFixed(4), ecoute: main.ecoute, recu: main.recu, demandes: main.demandes },
       fil: Tempo.fil ? Tempo.fil.etat() : null
     };

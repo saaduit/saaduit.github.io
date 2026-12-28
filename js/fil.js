@@ -265,20 +265,8 @@
   for (k = 0; k < N; k++) figures.push({ nom: noms[k], a: 0, droit: false, lent: 0.5, ressorts: null, vie: 0 });
   // Les traits se demandent une fois l'ouverture jouée, un fichier après l'autre : le premier écran n'attend rien.
   setTimeout(function () { chargerCroquis(noms.filter(function (n) { return n; })); }, 620);
-  var pos = 0, tension = 0, tDepart = performance.now(), ancien = null, repos = 0;
-  var geo = null, aRefaire = true, aRendre = true, yRendu = -1e9, hautToile = 0, sale = false;
-
-  // La ligne de la visite précédente : même chemin, états et rythme d'alors, en pâle.
-  if (T.retour && T.retour.fil) {
-    var f = T.retour.fil;
-    ancien = { pos: f.pos >= TOTAL - 0.01 ? TOTAL : (+f.pos || 0), trajets: [], figures: [] };
-    for (k = 0; k <= N; k++) {
-      var chaine = (f.lent && f.lent[k]) || '5', tab = new Float32Array(M + 1);
-      for (var j = 0; j <= M; j++) tab[j] = (+chaine.charAt(Math.min(chaine.length - 1, Math.round(j / M * (chaine.length - 1)))) || 0) / 9;
-      ancien.trajets.push({ lent: tab, taches: [] });
-      ancien.figures.push({ droit: false, lent: 0.5 });
-    }
-  }
+  var pos = 0, tension = 0, tDepart = performance.now(), repos = 0;
+  var geo = null, aRefaire = true, aRendre = true, yRendu = -1e9, hautToile = 0;
 
   /* ---------- Géométrie : lue dans la page à chaque image, la ligne suit la mise en page qui s'ouvre. ---------- */
 
@@ -424,7 +412,6 @@
     var g = lireGeometrie();
     g.trajets = [];
     for (var kT = 0; kT <= N; kT++) g.trajets.push(trajet(kT, g, trajets[kT].lent));
-    if (ancien) { g.anciens = []; for (kT = 0; kT <= N; kT++) g.anciens.push(trajet(kT, g, ancien.trajets[kT].lent)); }
     g.figures = [];
     for (var i = 0; i < N; i++) g.figures.push(poserCroquis(i, g.boites[i], g));
     geo = g;
@@ -483,7 +470,7 @@
       fg = figures[i];
       var a = sujets[i].d === 1 ? 0 : reduit ? 1 : sujets[i].av;
       if (a > fg.a && !geo.colonne && sujets[i].passage) a = sousLesYeux(i, a, dt);
-      if (a !== fg.a) { fg.a = a; aRendre = true; sale = true; }
+      if (a !== fg.a) { fg.a = a; aRendre = true; }
       if (a >= 1 && !fg.vie) fg.vie = t;   // le croquis est fini : sa pièce mobile se met à bouger
     }
     if (reduit) { if (pos < TOTAL) { pos = TOTAL; aRendre = true; } return; }   // mouvement réduit : le fil est entier d'emblée
@@ -505,7 +492,7 @@
       if (pos < fin - 1e-6) {
         // Elle entre dans le croquis à sa vitesse de plume, sans attendre le défilement.
         pos = Math.min(fin, Math.max(pos, p) + dt * 1.9 * hate / gf.L);
-        cible = pos; repos = 0; aRendre = true; sale = true; break;
+        cible = pos; repos = 0; aRendre = true; break;
       }
       if (fg.a < 1) { cible = pos; break; }   // elle fait le croquis ; elle en ressort par le bas quand il est fini
       cible = Math.max(cible, p + 1);
@@ -533,7 +520,7 @@
         pasLong -= fait;
         if (possible <= 1e-9) break;
       }
-      repos = 0; aRendre = true; sale = true;
+      repos = 0; aRendre = true;
     } else {
       // La pointe attend : l'encre se dépose.
       repos += dt;
@@ -726,7 +713,7 @@
   }
 
   // Une ligne entière (celle de la visite en cours, ou la précédente) jusqu'à la position p.
-  function tracerLigne(etat, p, yMin, yMax, vivante) {
+  function tracerLigne(etat, p, yMin, yMax) {
     var i, kT;
     for (kT = 0; kT <= N; kT++) {
       var c = etat.geoTrajets[kT], pT = 2 * kT, tab = etat.trajets[kT].lent;
@@ -760,7 +747,7 @@
         (function (epD, long) {
           ruban(ligne, 0, 0, 0, pf * long, function (s) { var u = s / long; return u < 0.5 ? epAvant + (epD - epAvant) * seuil(0, 0.3, u) : epD + (epApres - epD) * seuil(0.7, 1, u); }, 1, yMin, yMax);
         })(epaisseur(fg.lent), ligne.len);
-        if (vivante && pf < 1) disque(geo.xs, b.y - 10 + pf * ligne.len, epaisseur(rythme.lent) / 2 + 0.5, 1);
+        if (pf < 1) disque(geo.xs, b.y - 10 + pf * ligne.len, epaisseur(rythme.lent) / 2 + 0.5, 1);
       } else {
         // Le fil entre dans le croquis par un raccord, et en ressort par un autre quand le croquis est fini.
         var ep = epaisseurCroquis(gf.S), lp = pf * gf.L, lx = lp - gf.LA;
@@ -768,13 +755,13 @@
           ruban(gf.entree, 0, 0, 0, Math.min(lp, LA), function (s) { return epAvant + (ep - epAvant) * seuil(0, Math.min(40, LA), s); }, 1, yMin, yMax);
           if (lx > 0) ruban(gf.sortie, 0, 0, 0, lx, function (s) { return ep + (epApres - ep) * seuil(Math.max(0, LX - 40), LX, s); }, 1, yMin, yMax);
         })(gf.LA, gf.LX);
-        if (vivante && pf < 1) {
+        if (pf < 1) {
           var pt = lp < gf.LA - 0.5 ? pointA(gf.entree, lp) : lx > 0.5 ? pointA(gf.sortie, lx) : null;
           if (pt) disque(pt[0], pt[1], ep * 0.5 + 0.9, 1);
         }
       }
     }
-    if (vivante && p > 0 && p < TOTAL) {
+    if (p > 0 && p < TOTAL) {
       // La pointe de la ligne.
       var q = Math.floor(p), fr = p - q;
       if (q % 2 === 0) { var cc = etat.geoTrajets[q / 2], pp = pointA(cc, fr * cc.len); disque(pp[0], pp[1], epaisseur(rythme.lent) / 2 + 0.5, 1); }
@@ -964,9 +951,8 @@
     nDonnees = 0;
     var yMin = hautToile - 30, yMax = hautToile + hauteurToile + 30;
     pouce.plie = pouce.q !== 0 && !geo.colonne;
-    if (ancien) tracerLigne({ geoTrajets: geo.anciens, trajets: ancien.trajets, figures: ancien.figures }, ancien.pos, yMin, yMax, false);
     var nAncien = nDonnees;
-    tracerLigne({ geoTrajets: geo.trajets, trajets: trajets, figures: figures }, pos, yMin, yMax, true);
+    tracerLigne({ geoTrajets: geo.trajets, trajets: trajets, figures: figures }, pos, yMin, yMax);
     pouce.plie = false;
     tracerCroquis(yMin, yMax);
     tracerListes(t, yMin, yMax);
@@ -1010,19 +996,11 @@
       construire();
       avancer(t, dt);
       if (ouvre || aRendre || y !== yRendu || bouge || croquisVivant(t)) { aRendre = false; rendre(t); }
-      if (sale) { sale = false; T.aEcrire(); }
     },
     refaire: function () { aRefaire = true; },
     signer: function (d) { if (!signature.donnees) recevoirSignature(d); },
-    // Ce que le navigateur garde pour la prochaine visite : jusqu'où la ligne est allée, le rythme par trajet.
-    trace: function () {
-      return {
-        pos: pos >= TOTAL - 1e-6 ? 99 : +pos.toFixed(3),
-        lent: trajets.map(function (tj) { var s = ''; for (var j = 0; j <= M; j += 2) s += Math.round(Math.max(0, tj.lent[j] < 0 ? 0.5 : tj.lent[j]) * 9); return s; })
-      };
-    },
     etat: function () {
-      return { pos: +pos.toFixed(3), total: TOTAL, colonne: geo ? geo.colonne : null, tension: +tension.toFixed(3), sommets: nDonnees / 6, figures: figures.map(function (fg) { return +fg.a.toFixed(4); }), tailles: geo ? geo.figures.map(function (gf) { return gf.ok ? [+gf.S.toFixed(1), +gf.SF.toFixed(1)] : null; }) : [], finis: figures.map(function (fg) { return fg.vie ? 1 : 0; }), noms: figures.map(function (fg) { return fg.nom; }), croquis: Object.keys(CROQUIS).length, droits: figures.map(function (fg) { return fg.droit ? 1 : 0; }), mobiles: figures.map(function (fg) { return fg.ressorts ? fg.ressorts.map(function (r) { return +r.u.toFixed(3); }) : null; }), depart: geo ? [Math.round(geo.nom[0]), Math.round(geo.nom[1])] : null, signature: signature.donnees ? +signature.av.toFixed(2) : null, boites: geo ? geo.boites.map(function (b, i) { var gf = geo.figures[i]; return gf.ok ? [Math.round(gf.ox), Math.round(gf.oy), Math.round(gf.S), Math.round(gf.h)] : [Math.round(b.x), Math.round(b.y), Math.round(b.l), Math.round(b.h)]; }) : [], xs: geo ? Math.round(geo.xs) : 0, ancien: !!ancien, plumes: figures.map(function (fg) { return typeof fg.plume === 'number' ? Math.round(fg.plume) : null; }), pouce: { q: +pouce.q.toFixed(2), y: Math.round(pouce.yc), tenu: pouce.tenu } };
+      return { pos: +pos.toFixed(3), total: TOTAL, colonne: geo ? geo.colonne : null, tension: +tension.toFixed(3), sommets: nDonnees / 6, figures: figures.map(function (fg) { return +fg.a.toFixed(4); }), tailles: geo ? geo.figures.map(function (gf) { return gf.ok ? [+gf.S.toFixed(1), +gf.SF.toFixed(1)] : null; }) : [], finis: figures.map(function (fg) { return fg.vie ? 1 : 0; }), noms: figures.map(function (fg) { return fg.nom; }), croquis: Object.keys(CROQUIS).length, droits: figures.map(function (fg) { return fg.droit ? 1 : 0; }), mobiles: figures.map(function (fg) { return fg.ressorts ? fg.ressorts.map(function (r) { return +r.u.toFixed(3); }) : null; }), depart: geo ? [Math.round(geo.nom[0]), Math.round(geo.nom[1])] : null, signature: signature.donnees ? +signature.av.toFixed(2) : null, boites: geo ? geo.boites.map(function (b, i) { var gf = geo.figures[i]; return gf.ok ? [Math.round(gf.ox), Math.round(gf.oy), Math.round(gf.S), Math.round(gf.h)] : [Math.round(b.x), Math.round(b.y), Math.round(b.l), Math.round(b.h)]; }) : [], xs: geo ? Math.round(geo.xs) : 0, plumes: figures.map(function (fg) { return typeof fg.plume === 'number' ? Math.round(fg.plume) : null; }), pouce: { q: +pouce.q.toFixed(2), y: Math.round(pouce.yc), tenu: pouce.tenu } };
     }
   };
 })();
