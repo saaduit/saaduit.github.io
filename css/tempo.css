@@ -207,7 +207,7 @@ a:focus-visible { outline: 2px solid var(--fil); outline-offset: 4px; }
 /* Jeu de textes autre que celui du HTML : le contenu attend d'être posé. */
 .attente-textes #page { visibility: hidden; }
 
-/* Ouverture : le nom, la photo, puis la phrase d'ouverture en chapeau. Au retour, la mention de retour vient dessous. */
+/* Ouverture : le nom, la photo, puis la phrase d'ouverture en chapeau. */
 
 .ouverture {
   --haut: 13vh;
@@ -251,7 +251,7 @@ a:focus-visible { outline: 2px solid var(--fil); outline-offset: 4px; }
     top: var(--p-haut);
     right: calc(var(--marge-d) * -.3);
   }
-  .fonction, .regle { --a-cote: calc(100vw - var(--marge) - var(--marge-d) * .7 - var(--p-cote) * .78); }
+  .fonction { --a-cote: calc(100vw - var(--marge) - var(--marge-d) * .7 - var(--p-cote) * .78); }
 }
 @media (min-width: 600px) and (max-width: 1099px) and (max-height: 520px) {
   /* Téléphone en paysage : la première phrase monte à côté de la photo, sans bande vide sous le chapeau. */
@@ -397,7 +397,7 @@ html.nuit.avec-lampe h1::after { opacity: var(--lampe-force, 0); }
 }
 .interrupteur:focus-visible { outline: 2px solid var(--fil); outline-offset: 2px; }
 
-.fonction, .regle { max-width: min(var(--colonne), var(--a-cote, 100vw)); text-wrap: pretty; }
+.fonction { max-width: min(var(--colonne), var(--a-cote, 100vw)); text-wrap: pretty; }
 .fonction {
   margin-top: .95em;
   font-family: "Bricolage Grotesque", "Figtree", sans-serif;
@@ -407,7 +407,6 @@ html.nuit.avec-lampe h1::after { opacity: var(--lampe-force, 0); }
   letter-spacing: -.016em;
   max-width: min(var(--colonne), 23.5em, var(--a-cote, 100vw));
 }
-.regle { margin-top: .9em; color: var(--gris); }
 
 /* Les phrases des sujets, en Bricolage Grotesque. Fermée : grand corps, réglé sur la longueur de la phrase (--ech, posé par
    le script), étroite et grasse. Ouverte : les mêmes coupes en corps réduit ; la phrase s'est élargie et allégée avec le
@@ -557,12 +556,9 @@ html:not(.avec-fil) .detail ul.dates li::before { left: calc(var(--periode) + va
 @keyframes suite { from { opacity: 0; } to { opacity: 1; } }
 .js h1 { animation: nom 520ms cubic-bezier(.3, 0, .4, 1) both; }
 .js .fonction { animation: suite 420ms ease-out 300ms both; }
-.js .regle { animation: suite 420ms ease-out 460ms both; }
 
 /* Retour : ce qui a changé depuis la visite revient à l'encre fraîche, tant que le sujet n'est pas rouvert. */
 
-.js .sujet.change[data-d="1"] .ligne { color: var(--fil); }
-.regle.retour { color: var(--fil); }
 
 /* Pied */
 
@@ -606,7 +602,7 @@ html:not(.avec-fil) .detail ul.dates li::before { left: calc(var(--periode) + va
 
 @media (prefers-reduced-motion: reduce) {
   .js .ligne { transition: none; }
-  .arrive .l, .js h1, .js .fonction, .js .regle, .js .portrait img, .js .sujet:not([data-d="1"]) .point::after { animation: none; }
+  .arrive .l, .js h1, .js .fonction, .js .portrait img, .js .sujet:not([data-d="1"]) .point::after { animation: none; }
   html, body, .portrait img { transition: none; }
   .ombres canvas { animation: none; transform: rotate(var(--pente, 0deg)) scale(var(--etire, 1), 1); translate: none; rotate: none; }
   .point, .ombres, .avec-lampe h1::before, html.nuit.avec-lampe h1::before { transition: none; }
