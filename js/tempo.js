@@ -15,7 +15,7 @@
     DUREE: [900, 1400],  // durée d'une ouverture : la plus courte, la plus longue ; entre les deux, selon la hauteur du texte
     TITRE: 0.45,         // la phrase a fini de se resserrer quand cette part du texte est déroulée
     VITE: [1.2, 2.4],    // vitesse de défilement, en hauteurs d'écran par seconde : au-dessus de la première l'ouverture se hâte, au-dessus de la seconde elle est immédiate
-    ARRIVEE: 700,        // à l'arrivée, un sujet déjà dans la zone s'ouvre une fois le nom et le fil posés
+    ARRIVEE: 500,        // à l'arrivée, un sujet déjà dans la zone s'ouvre une fois le nom et le fil posés
     LISSAGE: 90,         // constante de temps du lissage de la vitesse
     VISITE: 30 * 60 * 1000, // au-delà, un nouveau chargement est un retour
     PENCHE: 15,          // inclinaison du téléphone, en degrés, qui porte la lumière presque à son plus grand écart
@@ -365,6 +365,7 @@
     // Un lecteur qui file ne regarde pas le texte se dérouler : ce qu'il traverse s'ouvre d'un coup, et rien ne bouge
     // plus sous ses yeux quand il s'arrête. De même pour ce qui est déjà au-dessus de l'écran (saut de page).
     var file = rythme.vitesse > R.VITE[1] * H;
+    if (file && enCours.length) { while (enCours.length) finir(enCours.pop()); Tempo.mouvement = 0; }   // ce qui se déroulait aussi
     for (i = 0; i < sujets.length; i++) {
       if (sujets[i].d !== 1) continue;
       r = sujets[i].el.getBoundingClientRect();
@@ -397,6 +398,8 @@
     if (e.key !== 'End' && !(e.key === 'ArrowDown' && e.metaKey)) return;
     var cible = e.target && e.target.tagName;
     if (cible === 'INPUT' || cible === 'TEXTAREA' || cible === 'SELECT') return;
+    while (enCours.length) finir(enCours.pop());   // ce qui se déroulait finit d'un coup : rien ne pousse plus le bas de la page
+    Tempo.mouvement = 0;
     sujets.concat([suite]).forEach(function (o) { if (o.d === 1) { ouvrir(o, performance.now(), false); noterLu(o); } });
   });
 
